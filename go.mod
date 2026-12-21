@@ -1,6 +1,6 @@
 module github.com/Jasstkn/talos-az-lab
 
-go 1.26.6
+go 1.27.5
 
 require (
 	github.com/pulumi/pulumi-azure-native-sdk/keyvault/v3 v3.32.2

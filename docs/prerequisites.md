@@ -6,7 +6,7 @@ deploy Azure resources or alter the tailnet before approval.
 
 ## Local
 
-- Go 1.26.6+, Pulumi CLI 3.282.0, Git, Azure CLI and an authenticated
+- Go 1.27.5+, Pulumi CLI 3.282.0, Git, Azure CLI and an authenticated
   Tailscale client. `kubectl`, `talosctl` and Helm will be needed later, with
   versions explicitly pinned after compatibility validation.
 - `az login`, `az account set --subscription ...`; use the intended tenant.

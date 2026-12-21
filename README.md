@@ -12,7 +12,7 @@ alongside the [cost estimate](docs/costs.md) before any Azure deployment.
 
 ## Run locally
 
-Install Go 1.26.6 or newer and Pulumi 3.282.0; see
+Install Go 1.27.5 or newer and Pulumi 3.282.0; see
 [prerequisites](docs/prerequisites.md). No Azure account is needed for tests.
 
 ```sh
