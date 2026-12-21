@@ -1,7 +1,7 @@
 # Manual prerequisites and ownership
 
 Nothing here is created automatically unless explicitly noted. Review and
-approve [architecture](architecture.md) and [costs](costs.md) first; do not
+approve the [architecture](architecture.md) and expected costs first; do not
 deploy Azure resources or alter the tailnet before approval.
 
 ## Local
@@ -44,7 +44,10 @@ deploy Azure resources or alter the tailnet before approval.
   environment** subject federation; review Azure RBAC least privilege.
   Provision and protect the GitHub environment, required reviewers, branch
   protections and deployment variables separately. No privileged workflow is
-  implemented yet.
+  implemented yet. GitHub plan and repository visibility determine whether
+  environment secrets, branch protection and required reviewers are available;
+  verify the applicable [GitHub documentation](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+  and test access and enforcement before trusting them.
 - A tailnet administrator must separately configure GitHub-to-Tailscale OIDC
   trust (exact repository/environment claims), dedicated CI tags and grants.
   Treat privileged bootstrap and routine deploy identities separately.

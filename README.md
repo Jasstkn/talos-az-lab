@@ -7,8 +7,8 @@ access; Azure Load Balancer provides outbound-only SNAT.
 **Status: foundation only.** This repository validates configuration and
 provides Pulumi projects for the state backend and private networking. It does
 not yet provision Talos VMs, a management router, Kubernetes, Tailscale or CD.
-The [implementation plan and blockers](docs/architecture.md) must be reviewed
-alongside the [cost estimate](docs/costs.md) before any Azure deployment.
+The [implementation plan and blockers](docs/architecture.md) and expected
+costs must be reviewed before any Azure deployment.
 
 ## Run locally
 
@@ -32,5 +32,5 @@ and spending approval, complete the manual prerequisites and follow
 this revision; don't use examples as production-ready configuration.
 
 Other documentation: [security](docs/security.md), [recovery](docs/recovery.md),
-[costs](docs/costs.md), [architecture](docs/architecture.md) and the
+[architecture](docs/architecture.md) and the
 [candidate secure Talos bootstrap](docs/talos-bootstrap.md).

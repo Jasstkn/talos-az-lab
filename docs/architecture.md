@@ -71,9 +71,9 @@ routes with actual traffic. The router itself is not implemented.
    Talos host DNS forwarding is used. Disable Hubble explicitly. Test Azure
    MTU, DNS, inter-node pod traffic and SNAT exhaustion. The requested
    topology's single control plane is not highly available.
-7. **Budget:** the current retail subtotal is about EUR 104.30/month before
-   usage, taxes, and extras; see [costs](costs.md). Quota, actual costs and
-   subscription-specific pricing are not validated.
+7. **Budget:** the bootstrap project defines a subscription-wide budget, but
+   it is not deployed. Alerts do not cap spending. Actual costs and
+   subscription-specific pricing remain unvalidated.
 
 ## Ordered plan
 

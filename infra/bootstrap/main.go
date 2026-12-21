@@ -12,7 +12,7 @@ func main() {
 	pulumi.Run(func(ctx *pulumi.Context) error {
 		c := config.New(ctx, "lab")
 		if !c.GetBool("approvedToProvision") {
-			return fmt.Errorf("provisioning blocked: review docs/architecture.md and docs/costs.md, then explicitly set lab:approvedToProvision")
+			return fmt.Errorf("provisioning blocked: review docs/architecture.md and expected costs, then explicitly set lab:approvedToProvision")
 		}
 		return foundation.Bootstrap(ctx, foundation.BootstrapArgs{
 			Location: c.Require("location"), GroupName: c.Require("groupName"),

@@ -14,10 +14,21 @@ result is **not a cluster**. Never run commands below in untrusted automation.
    automating the bootstrap stack, store it as an environment secret named
    `PULUMI_CONFIG_PASSPHRASE` and expose it only to the protected deployment
    job. GitHub secrets are write-only and do not replace a recoverable backup.
+   The environment secret and branch restrictions must be tested with the
+   repository's plan and visibility before enabling a deployment workflow.
+
+   For an existing macOS Keychain item, retrieve the passphrase in a subshell
+   so it is not left in the parent shell. Replace the service and account
+   names with those used for your item; never print the value.
 
    ```sh
+   (
+   set -e
    cd infra/bootstrap
    umask 077
+   PULUMI_CONFIG_PASSPHRASE="$(security find-generic-password -s <service> -a <account> -w)"
+   test -n "$PULUMI_CONFIG_PASSPHRASE"
+   export PULUMI_CONFIG_PASSPHRASE
    pulumi login --local
    pulumi stack init dev --secrets-provider passphrase
    pulumi config set lab:location swedencentral
@@ -31,7 +42,11 @@ result is **not a cluster**. Never run commands below in untrusted automation.
    pulumi config set --secret lab:budgetEmail
    pulumi config set lab:approvedToProvision true
    pulumi preview
+   )
    ```
+
+   Supply the same passphrase securely when running subsequent Pulumi commands.
+   `pulumi login` changes the selected backend for the current Pulumi user.
 
 3. Inspect the preview, including scope, name and costs, then run `pulumi up`
    only after approval. Key Vault purge protection is irreversible during its
