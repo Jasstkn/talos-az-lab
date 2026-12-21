@@ -105,7 +105,7 @@ func Bootstrap(ctx *pulumi.Context, a BootstrapArgs) error {
 			EnabledForDeployment:      pulumi.Bool(false), EnabledForDiskEncryption: pulumi.Bool(false),
 			EnabledForTemplateDeployment: pulumi.Bool(false),
 		},
-	}, pulumi.Protect(true), pulumi.Provider(provider))
+	}, pulumi.Protect(true), pulumi.Provider(provider), pulumi.AdditionalSecretOutputs([]string{"systemData"}))
 	if err != nil {
 		return err
 	}
