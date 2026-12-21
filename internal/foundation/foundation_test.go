@@ -1,6 +1,7 @@
 package foundation
 
 import (
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -132,6 +133,9 @@ func TestBootstrapSecurityInvariants(t *testing.T) {
 	vaults := m.byType("azure-native:keyvault:Vault")
 	if len(vaults) != 1 {
 		t.Fatal("expected one vault")
+	}
+	if vaults[0].RegisterRPC == nil || !slices.Contains(vaults[0].RegisterRPC.GetAdditionalSecretOutputs(), "systemData") {
+		t.Error("vault creator metadata must be marked secret")
 	}
 	props := vaults[0].Inputs["properties"].ObjectValue()
 	if !props["enablePurgeProtection"].BoolValue() || !props["enableRbacAuthorization"].BoolValue() {
