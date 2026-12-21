@@ -1,0 +1,3 @@
+name: talos-az-lab-bootstrap
+runtime: go
+description: Protected Azure Blob state and per-project Key Vault keys

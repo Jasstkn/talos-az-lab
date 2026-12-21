@@ -1,0 +1,143 @@
+package foundation
+
+import (
+	"sync"
+	"testing"
+
+	"github.com/Jasstkn/talos-az-lab/internal/config"
+	"github.com/pulumi/pulumi/sdk/v3/go/common/resource"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+type mocks struct {
+	mu        sync.Mutex
+	resources []pulumi.MockResourceArgs
+}
+
+func (m *mocks) NewResource(args pulumi.MockResourceArgs) (string, resource.PropertyMap, error) {
+	m.mu.Lock()
+	m.resources = append(m.resources, args)
+	m.mu.Unlock()
+	out := args.Inputs.Copy()
+	out["name"] = resource.NewStringProperty(args.Name)
+	if _, ok := out["location"]; !ok {
+		out["location"] = resource.NewStringProperty("swedencentral")
+	}
+	return "/subscriptions/test/resourceGroups/test/" + args.Name, out, nil
+}
+
+func (m *mocks) Call(pulumi.MockCallArgs) (resource.PropertyMap, error) {
+	return resource.PropertyMap{}, nil
+}
+
+func (m *mocks) byType(token string) []pulumi.MockResourceArgs {
+	var results []pulumi.MockResourceArgs
+	for _, r := range m.resources {
+		if r.TypeToken == token {
+			results = append(results, r)
+		}
+	}
+	return results
+}
+
+func TestNetworkSecurityInvariants(t *testing.T) {
+	c, err := config.Load("../../config/lab.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &mocks{}
+	err = pulumi.RunErr(func(ctx *pulumi.Context) error { return Network(ctx, c) }, pulumi.WithMocks("lab", "test", m))
+	if err != nil {
+		t.Fatal(err)
+	}
+	nics := m.byType("azure-native:network:NetworkInterface")
+	if len(nics) != 3 {
+		t.Fatalf("want 3 NICs, got %d", len(nics))
+	}
+	for _, nic := range nics {
+		ip := nic.Inputs["ipConfigurations"].ArrayValue()[0].ObjectValue()
+		if v, ok := ip["publicIPAddress"]; ok && !v.IsNull() {
+			t.Errorf("%s has public IP", nic.Name)
+		}
+		if ip["privateIPAllocationMethod"].StringValue() != "Static" || len(ip["loadBalancerBackendAddressPools"].ArrayValue()) != 1 {
+			t.Errorf("%s must use static private IP and LB pool", nic.Name)
+		}
+	}
+	lbs := m.byType("azure-native:network:LoadBalancer")
+	if len(lbs) != 1 {
+		t.Fatalf("expected one load balancer, got %d", len(lbs))
+	}
+	lb := lbs[0].Inputs
+	for _, key := range []resource.PropertyKey{"loadBalancingRules", "inboundNatRules", "inboundNatPools"} {
+		if v, ok := lb[key]; ok && !v.IsNull() && len(v.ArrayValue()) != 0 {
+			t.Errorf("%s must be empty", key)
+		}
+	}
+	rule := lb["outboundRules"].ArrayValue()[0].ObjectValue()
+	if rule["protocol"].StringValue() != "All" || rule["allocatedOutboundPorts"].NumberValue() != float64(c.SNATPorts) {
+		t.Error("expected explicit TCP and UDP SNAT using configured port count")
+	}
+	subnets := m.byType("azure-native:network:Subnet")
+	if len(subnets) != 1 || subnets[0].Inputs["defaultOutboundAccess"].BoolValue() {
+		t.Error("default outbound access must be disabled")
+	}
+	nsgs := m.byType("azure-native:network:NetworkSecurityGroup")
+	if len(nsgs) != 1 {
+		t.Fatal("expected one NSG")
+	}
+	rules := nsgs[0].Inputs["securityRules"].ArrayValue()
+	foundDeny := false
+	for _, r := range rules {
+		props := r.ObjectValue()
+		if props["access"].StringValue() == "Deny" && props["sourceAddressPrefix"].StringValue() == "*" &&
+			props["direction"].StringValue() == "Inbound" {
+			foundDeny = true
+		}
+	}
+	if !foundDeny {
+		t.Error("expected explicit deny for other inbound traffic")
+	}
+}
+
+func TestBootstrapSecurityInvariants(t *testing.T) {
+	a := BootstrapArgs{Location: "swedencentral", GroupName: "state", AccountName: "exampleaccount",
+		VaultName: "example-vault", TenantID: "00000000-0000-0000-0000-000000000000"}
+	m := &mocks{}
+	if err := pulumi.RunErr(func(ctx *pulumi.Context) error { return Bootstrap(ctx, a) }, pulumi.WithMocks("lab", "test", m)); err != nil {
+		t.Fatal(err)
+	}
+	accounts := m.byType("azure-native:storage:StorageAccount")
+	if len(accounts) != 1 {
+		t.Fatal("expected one state account")
+	}
+	for _, key := range []resource.PropertyKey{"allowBlobPublicAccess", "allowSharedKeyAccess", "allowCrossTenantReplication"} {
+		if accounts[0].Inputs[key].BoolValue() {
+			t.Errorf("%s must be false", key)
+		}
+	}
+	if !accounts[0].Inputs["enableHttpsTrafficOnly"].BoolValue() || accounts[0].Inputs["minimumTlsVersion"].StringValue() != "TLS1_2" {
+		t.Error("HTTPS and TLS 1.2 must be required")
+	}
+	blobs := m.byType("azure-native:storage:BlobServiceProperties")
+	if len(blobs) != 1 || !blobs[0].Inputs["isVersioningEnabled"].BoolValue() ||
+		!blobs[0].Inputs["deleteRetentionPolicy"].ObjectValue()["enabled"].BoolValue() ||
+		!blobs[0].Inputs["containerDeleteRetentionPolicy"].ObjectValue()["enabled"].BoolValue() {
+		t.Error("versioning and both soft-delete policies are required")
+	}
+	vaults := m.byType("azure-native:keyvault:Vault")
+	if len(vaults) != 1 {
+		t.Fatal("expected one vault")
+	}
+	props := vaults[0].Inputs["properties"].ObjectValue()
+	if !props["enablePurgeProtection"].BoolValue() || !props["enableRbacAuthorization"].BoolValue() {
+		t.Error("vault must use RBAC and purge protection")
+	}
+	if len(m.byType("azure-native:storage:BlobContainer")) != 6 || len(m.byType("azure-native:keyvault:Key")) != 6 {
+		t.Error("expected isolated container and key for each project")
+	}
+	for _, r := range m.resources {
+		if r.TypeToken != "pulumi:pulumi:Stack" && r.RegisterRPC != nil && !r.RegisterRPC.GetProtect() {
+			t.Errorf("bootstrap resource %s should be protected", r.Name)
+		}
+	}
+}

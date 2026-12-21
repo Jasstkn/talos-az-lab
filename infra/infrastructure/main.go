@@ -1,0 +1,24 @@
+package main
+
+import (
+	"fmt"
+
+	labconfig "github.com/Jasstkn/talos-az-lab/internal/config"
+	"github.com/Jasstkn/talos-az-lab/internal/foundation"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi/config"
+)
+
+func main() {
+	pulumi.Run(func(ctx *pulumi.Context) error {
+		c := config.New(ctx, "lab")
+		if !c.GetBool("approvedToProvision") {
+			return fmt.Errorf("provisioning blocked: review architecture and costs, then explicitly set lab:approvedToProvision")
+		}
+		lab, err := labconfig.Load(c.Require("configFile"))
+		if err != nil {
+			return err
+		}
+		return foundation.Network(ctx, lab)
+	})
+}

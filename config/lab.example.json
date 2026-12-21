@@ -1,0 +1,16 @@
+{
+  "name": "talos-az-lab",
+  "location": "swedencentral",
+  "vnetCIDR": "10.10.0.0/16",
+  "nodeCIDR": "10.10.1.0/24",
+  "podCIDR": "10.244.0.0/16",
+  "serviceCIDR": "10.96.0.0/12",
+  "externalCIDRs": ["192.168.0.0/16"],
+  "controlPlaneIP": "10.10.1.10",
+  "workerIPs": ["10.10.1.11", "10.10.1.12"],
+  "managementIP": "10.10.1.20",
+  "snatPorts": 4096,
+  "vmSize": "Standard_B2als_v2",
+  "osDiskGiB": 32,
+  "budgetEUR": 130
+}

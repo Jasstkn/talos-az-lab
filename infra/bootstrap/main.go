@@ -1,0 +1,22 @@
+package main
+
+import (
+	"fmt"
+
+	"github.com/Jasstkn/talos-az-lab/internal/foundation"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi/config"
+)
+
+func main() {
+	pulumi.Run(func(ctx *pulumi.Context) error {
+		c := config.New(ctx, "lab")
+		if !c.GetBool("approvedToProvision") {
+			return fmt.Errorf("provisioning blocked: review docs/architecture.md and docs/costs.md, then explicitly set lab:approvedToProvision")
+		}
+		return foundation.Bootstrap(ctx, foundation.BootstrapArgs{
+			Location: c.Require("location"), GroupName: c.Require("groupName"),
+			AccountName: c.Require("accountName"), VaultName: c.Require("vaultName"), TenantID: c.Require("tenantID"),
+		})
+	})
+}

@@ -1,0 +1,3 @@
+name: talos-az-lab-infrastructure
+runtime: go
+description: Private network and explicit outbound SNAT foundation; no Talos VMs yet

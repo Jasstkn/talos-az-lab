@@ -1,0 +1,8 @@
+config:
+  azure-native:location: swedencentral
+  lab:location: swedencentral
+  lab:groupName: talos-az-lab-state
+  lab:accountName: replacewithuniquename
+  lab:vaultName: replace-with-unique-name
+  lab:tenantID: 00000000-0000-0000-0000-000000000000
+  lab:approvedToProvision: false
