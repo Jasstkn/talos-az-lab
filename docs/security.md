@@ -8,8 +8,12 @@
   Storage and Key Vault endpoints are still publicly reachable by default,
   subject to identity authorization; restrictive network access is manual.
   Key Vault purge protection is enabled and irreversible.
+- The budget email is configured as a Pulumi secret and is also sent to Azure
+  as a budget notification recipient. Alerts do not impose a spending cap.
 - Bootstrap uses an independent passphrase. Back up state and passphrase
   separately and securely; record resource names and recovery permissions.
+  A GitHub Actions environment secret may supply the passphrase to a trusted
+  job, but is write-only and is not an independently retrievable backup.
   Don't lose historical encryption keys when rotating; old checkpoints can
   still require the old provider/key.
 - No real credentials, machine configuration, kubeconfig, private keys or

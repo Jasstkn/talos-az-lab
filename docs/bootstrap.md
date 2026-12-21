@@ -9,6 +9,11 @@ result is **not a cluster**. Never run commands below in untrusted automation.
    restrictive umask and use an encrypted local filesystem for Pulumi state.
 2. Create a local bootstrap stack using a strong passphrase stored in an
    approved secret manager. Do not put the passphrase in shell history or Git.
+   The same passphrase must be supplied for every command that needs to decrypt
+   this stack. GitHub Actions runners cannot access the local Keychain: if
+   automating the bootstrap stack, store it as an environment secret named
+   `PULUMI_CONFIG_PASSPHRASE` and expose it only to the protected deployment
+   job. GitHub secrets are write-only and do not replace a recoverable backup.
 
    ```sh
    cd infra/bootstrap
@@ -20,13 +25,21 @@ result is **not a cluster**. Never run commands below in untrusted automation.
    pulumi config set lab:accountName <globally-unique-storage-name>
    pulumi config set lab:vaultName <globally-unique-vault-name>
    pulumi config set lab:tenantID <tenant-uuid>
+   pulumi config set lab:subscriptionID <subscription-uuid>
+   pulumi config set lab:budgetStartDate <first-day-of-current-month>
+   pulumi config set lab:budgetEUR 130
+   pulumi config set --secret lab:budgetEmail
    pulumi config set lab:approvedToProvision true
    pulumi preview
    ```
 
 3. Inspect the preview, including scope, name and costs, then run `pulumi up`
    only after approval. Key Vault purge protection is irreversible during its
-   retention period. The project creates no role assignments or budget.
+   retention period. The project creates a subscription-wide budget; its
+   amount is interpreted in the subscription billing currency, which must be
+   verified as EUR before using the example. The bootstrap provider uses the
+   configured tenant and subscription, independent of the CLI default. It
+   creates no role assignments.
 4. An authorized administrator grants the required roles on the containers
    and keys. Enforce an appropriate storage/vault network policy compatible
    with all operators before putting cluster secrets into state.

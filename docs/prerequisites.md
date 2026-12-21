@@ -61,9 +61,10 @@ deploy Azure resources or alter the tailnet before approval.
   OAuth credential in Key Vault is the fallback to investigate, not an
   implemented integration. Review Key Vault-to-Kubernetes secret delivery,
   logging, exposure in Pulumi state and operator-specific permissions first.
-- Set up an Azure budget with notifications at 70%, 90% and 100% in the
-  appropriate billing currency/scope. This repository does **not** create a
-  budget. Azure budget alerts are notifications, not a spending cap.
+- Confirm the subscription billing currency and budget notification recipient.
+  Bootstrap creates a subscription-wide monthly budget with notifications at
+  70%, 90% and 100%. Azure budget alerts are notifications, not a spending
+  cap; the amount is interpreted in the subscription billing currency.
 
 Keep tokens, administrative configuration, identity tokens, state exports and
 passphrases out of Git and logs; `.gitignore` is not a security boundary.

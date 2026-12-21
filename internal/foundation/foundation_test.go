@@ -1,6 +1,7 @@
 package foundation
 
 import (
+	"strings"
 	"sync"
 	"testing"
 
@@ -101,11 +102,14 @@ func TestNetworkSecurityInvariants(t *testing.T) {
 
 func TestBootstrapSecurityInvariants(t *testing.T) {
 	a := BootstrapArgs{Location: "swedencentral", GroupName: "state", AccountName: "exampleaccount",
-		VaultName: "example-vault", TenantID: "00000000-0000-0000-0000-000000000000"}
+		VaultName: "example-vault", TenantID: "00000000-0000-0000-0000-000000000000",
+		SubscriptionID: "11111111-1111-1111-1111-111111111111", BudgetStartDate: "2026-12-01",
+		BudgetEUR: 130, BudgetEmail: pulumi.String("budget@example.invalid")}
 	m := &mocks{}
 	if err := pulumi.RunErr(func(ctx *pulumi.Context) error { return Bootstrap(ctx, a) }, pulumi.WithMocks("lab", "test", m)); err != nil {
 		t.Fatal(err)
 	}
+
 	accounts := m.byType("azure-native:storage:StorageAccount")
 	if len(accounts) != 1 {
 		t.Fatal("expected one state account")
@@ -115,6 +119,7 @@ func TestBootstrapSecurityInvariants(t *testing.T) {
 			t.Errorf("%s must be false", key)
 		}
 	}
+
 	if !accounts[0].Inputs["enableHttpsTrafficOnly"].BoolValue() || accounts[0].Inputs["minimumTlsVersion"].StringValue() != "TLS1_2" {
 		t.Error("HTTPS and TLS 1.2 must be required")
 	}
@@ -135,9 +140,36 @@ func TestBootstrapSecurityInvariants(t *testing.T) {
 	if len(m.byType("azure-native:storage:BlobContainer")) != 6 || len(m.byType("azure-native:keyvault:Key")) != 6 {
 		t.Error("expected isolated container and key for each project")
 	}
+	budgets := m.byType("azure-native:consumption:Budget")
+	if len(budgets) != 1 {
+		t.Fatal("expected one budget")
+	}
+	b := budgets[0].Inputs
+	if b["amount"].NumberValue() != 130 || b["timeGrain"].StringValue() != "Monthly" ||
+		b["scope"].StringValue() != "/subscriptions/"+a.SubscriptionID {
+		t.Error("expected configured monthly budget")
+	}
+	providers := m.byType("pulumi:providers:azure-native")
+	if len(providers) != 1 || providers[0].Inputs["subscriptionId"].StringValue() != a.SubscriptionID ||
+		providers[0].Inputs["tenantId"].StringValue() != a.TenantID {
+		t.Fatal("expected explicitly scoped Azure provider")
+	}
+	notifications := b["notifications"].ObjectValue()
+	for name, threshold := range map[resource.PropertyKey]float64{"actual-70": 70, "actual-90": 90, "actual-100": 100} {
+		n, ok := notifications[name]
+		if !ok || !n.ObjectValue()["enabled"].BoolValue() || len(n.ObjectValue()["contactEmails"].ArrayValue()) != 1 ||
+			n.ObjectValue()["operator"].StringValue() != "GreaterThanOrEqualTo" ||
+			n.ObjectValue()["threshold"].NumberValue() != threshold {
+			t.Errorf("missing or disabled alert %s", name)
+		}
+	}
 	for _, r := range m.resources {
 		if r.TypeToken != "pulumi:pulumi:Stack" && r.RegisterRPC != nil && !r.RegisterRPC.GetProtect() {
 			t.Errorf("bootstrap resource %s should be protected", r.Name)
+		}
+		if r.TypeToken != "pulumi:pulumi:Stack" && r.TypeToken != "pulumi:providers:azure-native" &&
+			(r.RegisterRPC == nil || !strings.Contains(r.RegisterRPC.GetProvider(), "pulumi:providers:azure-native::bootstrap::")) {
+			t.Errorf("bootstrap resource %s must use the scoped Azure provider", r.Name)
 		}
 	}
 }

@@ -7,12 +7,13 @@ been changed.
 ## Current scope
 
 `infra/bootstrap` creates a protected storage account, six private containers,
-blob versioning/soft deletion and a protected RBAC-enabled Key Vault with
-separate keys. `infra/infrastructure` creates a resource group, VNet, private
-subnet, NSG, static private NICs and a Standard LB with one public egress IP
-and explicit TCP/UDP outbound SNAT. There are no VM resources or inbound LB
-rules. Both projects default to refusing provisioning. They have only been
-tested with Pulumi mocks, not against Azure.
+blob versioning/soft deletion, a monthly subscription budget and a protected
+RBAC-enabled Key Vault with separate keys. The Azure provider and budget
+explicitly use the same subscription and tenant. `infra/infrastructure`
+creates a resource group, VNet, private subnet, NSG, static private NICs and a
+Standard LB with one public egress IP and explicit TCP/UDP outbound SNAT. There
+are no VM resources or inbound LB rules. Both projects default to refusing
+provisioning. They have only been tested with Pulumi mocks, not against Azure.
 
 The node NSG allows traffic among explicitly listed node IPs and TCP 6443 and
 50000 from the planned router IP, then denies other inbound traffic. It does
@@ -79,7 +80,7 @@ routes with actual traffic. The router itself is not implemented.
 1. Review architecture, actual subscription costs, manual prerequisites and
    receive approval. Inventory CIDRs, quotas and identities.
 2. After approval, preview and deploy the protected backend; manually grant
-   scoped roles and configure budget notifications. Verify state recovery and
+   scoped roles and verify budget notifications. Verify state recovery and
    identity-based auth; migrate bootstrap state without creating a key cycle.
 3. Preview/deploy networking, then validate with disposable test nodes and
    explicitly confirm no inbound management endpoint.

@@ -2,28 +2,42 @@ package foundation
 
 import (
 	"fmt"
+	"math"
 	"regexp"
+	"time"
 
+	"github.com/pulumi/pulumi-azure-native-sdk/consumption/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/keyvault/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/resources/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/storage/v3"
+	azure "github.com/pulumi/pulumi-azure-native-sdk/v3"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
 type BootstrapArgs struct {
-	Location    string
-	GroupName   string
-	AccountName string
-	VaultName   string
-	TenantID    string
+	Location        string
+	GroupName       string
+	AccountName     string
+	VaultName       string
+	TenantID        string
+	SubscriptionID  string
+	BudgetStartDate string
+	BudgetEUR       float64
+	BudgetEmail     pulumi.StringInput
 }
 
 func (a BootstrapArgs) Validate() error {
 	if a.Location == "" || a.GroupName == "" ||
 		!regexp.MustCompile(`^[a-z0-9]{3,24}$`).MatchString(a.AccountName) ||
 		!regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9-]{1,22}[a-zA-Z0-9]$`).MatchString(a.VaultName) ||
-		!regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`).MatchString(a.TenantID) {
-		return fmt.Errorf("bootstrap requires location, groupName, valid globally unique accountName/vaultName and tenantID UUID")
+		!regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`).MatchString(a.TenantID) ||
+		!regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`).MatchString(a.SubscriptionID) ||
+		a.BudgetEUR <= 0 || math.IsNaN(a.BudgetEUR) || math.IsInf(a.BudgetEUR, 0) || a.BudgetEmail == nil {
+		return fmt.Errorf("bootstrap requires valid names, tenant and subscription UUIDs, positive budget and alert email")
+	}
+	start, err := time.Parse("2006-01-02", a.BudgetStartDate)
+	if err != nil || start.Day() != 1 {
+		return fmt.Errorf("budget start date must be the first day of a month in YYYY-MM-DD format")
 	}
 	return nil
 }
@@ -32,9 +46,33 @@ func Bootstrap(ctx *pulumi.Context, a BootstrapArgs) error {
 	if err := a.Validate(); err != nil {
 		return err
 	}
+	provider, err := azure.NewProvider(ctx, "bootstrap", &azure.ProviderArgs{
+		SubscriptionId: pulumi.String(a.SubscriptionID),
+		TenantId:       pulumi.String(a.TenantID),
+	}, pulumi.Protect(true))
+	if err != nil {
+		return err
+	}
+	notifications := consumption.NotificationMap{}
+	for _, threshold := range []int{70, 90, 100} {
+		notifications[fmt.Sprintf("actual-%d", threshold)] = &consumption.NotificationArgs{
+			Enabled: pulumi.Bool(true), Operator: pulumi.String("GreaterThanOrEqualTo"),
+			Threshold: pulumi.Float64(float64(threshold)), ThresholdType: pulumi.String("Actual"),
+			ContactEmails: pulumi.StringArray{a.BudgetEmail},
+		}
+	}
+	budget, err := consumption.NewBudget(ctx, "monthly-budget", &consumption.BudgetArgs{
+		Scope: pulumi.String("/subscriptions/" + a.SubscriptionID), BudgetName: pulumi.String("talos-az-lab-monthly"),
+		Amount: pulumi.Float64(a.BudgetEUR), Category: pulumi.String("Cost"), TimeGrain: pulumi.String("Monthly"),
+		TimePeriod:    &consumption.BudgetTimePeriodArgs{StartDate: pulumi.String(a.BudgetStartDate)},
+		Notifications: notifications,
+	}, pulumi.Protect(true), pulumi.Provider(provider))
+	if err != nil {
+		return err
+	}
 	rg, err := resources.NewResourceGroup(ctx, "state", &resources.ResourceGroupArgs{
 		ResourceGroupName: pulumi.String(a.GroupName), Location: pulumi.String(a.Location),
-	}, pulumi.Protect(true))
+	}, pulumi.Protect(true), pulumi.Provider(provider), pulumi.DependsOn([]pulumi.Resource{budget}))
 	if err != nil {
 		return err
 	}
@@ -44,7 +82,7 @@ func Bootstrap(ctx *pulumi.Context, a BootstrapArgs) error {
 		AllowBlobPublicAccess: pulumi.Bool(false), AllowSharedKeyAccess: pulumi.Bool(false),
 		AllowCrossTenantReplication: pulumi.Bool(false), DefaultToOAuthAuthentication: pulumi.Bool(true),
 		EnableHttpsTrafficOnly: pulumi.Bool(true), MinimumTlsVersion: pulumi.String("TLS1_2"),
-	}, pulumi.Protect(true))
+	}, pulumi.Protect(true), pulumi.Provider(provider))
 	if err != nil {
 		return err
 	}
@@ -53,7 +91,7 @@ func Bootstrap(ctx *pulumi.Context, a BootstrapArgs) error {
 		IsVersioningEnabled:            pulumi.Bool(true),
 		DeleteRetentionPolicy:          &storage.DeleteRetentionPolicyArgs{Enabled: pulumi.Bool(true), Days: pulumi.Int(30)},
 		ContainerDeleteRetentionPolicy: &storage.DeleteRetentionPolicyArgs{Enabled: pulumi.Bool(true), Days: pulumi.Int(30)},
-	}, pulumi.Protect(true))
+	}, pulumi.Protect(true), pulumi.Provider(provider))
 	if err != nil {
 		return err
 	}
@@ -67,7 +105,7 @@ func Bootstrap(ctx *pulumi.Context, a BootstrapArgs) error {
 			EnabledForDeployment:      pulumi.Bool(false), EnabledForDiskEncryption: pulumi.Bool(false),
 			EnabledForTemplateDeployment: pulumi.Bool(false),
 		},
-	}, pulumi.Protect(true))
+	}, pulumi.Protect(true), pulumi.Provider(provider))
 	if err != nil {
 		return err
 	}
@@ -75,7 +113,7 @@ func Bootstrap(ctx *pulumi.Context, a BootstrapArgs) error {
 		_, err := storage.NewBlobContainer(ctx, project, &storage.BlobContainerArgs{
 			AccountName: account.Name, ResourceGroupName: rg.Name,
 			ContainerName: pulumi.String(project), PublicAccess: storage.PublicAccess("None"),
-		}, pulumi.Protect(true), pulumi.DependsOn([]pulumi.Resource{retention}))
+		}, pulumi.Protect(true), pulumi.Provider(provider), pulumi.DependsOn([]pulumi.Resource{retention}))
 		if err != nil {
 			return err
 		}
@@ -85,7 +123,7 @@ func Bootstrap(ctx *pulumi.Context, a BootstrapArgs) error {
 				Kty: pulumi.String("RSA"), KeySize: pulumi.Int(3072),
 				KeyOps: pulumi.StringArray{pulumi.String("encrypt"), pulumi.String("decrypt")},
 			},
-		}, pulumi.Protect(true))
+		}, pulumi.Protect(true), pulumi.Provider(provider))
 		if err != nil {
 			return err
 		}

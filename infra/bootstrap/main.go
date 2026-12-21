@@ -17,6 +17,8 @@ func main() {
 		return foundation.Bootstrap(ctx, foundation.BootstrapArgs{
 			Location: c.Require("location"), GroupName: c.Require("groupName"),
 			AccountName: c.Require("accountName"), VaultName: c.Require("vaultName"), TenantID: c.Require("tenantID"),
+			SubscriptionID: c.Require("subscriptionID"), BudgetStartDate: c.Require("budgetStartDate"),
+			BudgetEUR: c.RequireFloat64("budgetEUR"), BudgetEmail: c.RequireSecret("budgetEmail"),
 		})
 	})
 }
