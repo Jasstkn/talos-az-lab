@@ -11,17 +11,18 @@ RBAC-enabled Key Vault with separate keys. The Azure provider and budget
 explicitly use the same subscription and tenant. `infra/infrastructure`
 creates a resource group, VNet, private subnet, NSG, static private NICs and a
 Standard LB with one public egress IP and explicit TCP/UDP outbound SNAT. There
-are no VM resources or inbound LB rules. `infra/management` creates the
-independently managed router identity, but not a router VM. All projects
-default to refusing provisioning. The bootstrap and network foundations have
-been exercised against Azure; management identity creation is not yet verified.
+are no inbound LB rules. `infra/management` creates the independently managed
+router identity and optionally creates a private Ubuntu router VM. All
+projects default to refusing provisioning; the router also defaults to off.
+The foundation and management identity have been deployed through GitHub
+Actions; router VM creation and enrollment remain unverified.
 
 The node NSG allows traffic among explicitly listed node IPs and TCP 6443 and
 50000 from the planned router IP, then denies other inbound traffic. It does
 not protect against a principal able to attach a NIC with that IP or modify
 the NSG. The future router must SNAT forwarded tailnet traffic or the NSG must
 be redesigned to admit only authorized tailnet ranges; verify this and return
-routes with actual traffic. The router itself is not implemented.
+routes with actual traffic. No router VM has been deployed yet.
 
 ## Findings and blockers
 
@@ -53,7 +54,7 @@ routes with actual traffic. The router itself is not implemented.
    service principal, exact identity subject, scopes, routes and grants still
    require administrator setup. Enrollment, direct UDP and DERP fallback
    behind LB SNAT remain untested. The independently deployable management
-   project currently supplies only its managed identity, not a router VM.
+   project can create a router VM, but enrollment and routing remain untested.
 4. **Operator:** [auth-mode API proxy](https://tailscale.com/docs/kubernetes-operator/api-server-access)
    impersonates Tailscale users or tagged node identities; RBAC and grants
    must explicitly authorize each. [Operator WIF](https://tailscale.com/docs/kubernetes-operator/manage-and-configure/workload-identity-federation)

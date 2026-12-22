@@ -5,10 +5,10 @@ cluster has one control plane, two workers, Cilium and private Tailscale
 access; Azure Load Balancer provides outbound-only SNAT.
 
 **Status: foundation only.** This repository validates configuration and
-provides Pulumi projects for the state backend, private networking and the
-management router identity. A protected GitHub Actions workflow deploys those
-foundation projects, but has not yet been verified on a runner. It does not yet
-provision Talos VMs, a management router, Kubernetes, Tailscale or applications.
+provides Pulumi projects for the state backend, private networking and an
+optional temporary Tailscale router. The protected GitHub Actions workflow has
+deployed the foundation and router identity; the optional router VM has only
+been previewed. Talos VMs, Kubernetes and applications are not implemented.
 The [implementation plan and blockers](docs/architecture.md) and expected
 costs must be reviewed before any Azure deployment.
 
