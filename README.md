@@ -7,8 +7,9 @@ access; Azure Load Balancer provides outbound-only SNAT.
 **Status: foundation only.** This repository validates configuration and
 provides Pulumi projects for the state backend, private networking and an
 optional temporary Tailscale router. The protected GitHub Actions workflow has
-deployed the foundation and router identity; the optional router VM has only
-been previewed. Talos VMs, Kubernetes and applications are not implemented.
+deployed the foundation and optional router VM. The router has enrolled in
+Tailscale, but node routing is untested. Talos VMs, Kubernetes and applications
+are not implemented.
 The [implementation plan and blockers](docs/architecture.md) and expected
 costs must be reviewed before any Azure deployment.
 
