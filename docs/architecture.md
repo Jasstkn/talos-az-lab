@@ -14,15 +14,15 @@ Standard LB with one public egress IP and explicit TCP/UDP outbound SNAT. There
 are no inbound LB rules. `infra/management` creates the independently managed
 router identity and optionally creates a private Ubuntu router VM. All
 projects default to refusing provisioning; the router also defaults to off.
-The foundation and management identity have been deployed through GitHub
-Actions; router VM creation and enrollment remain unverified.
+The foundation and optional router VM have been deployed through GitHub
+Actions; the router has enrolled in Tailscale. Node routing remains untested.
 
 The node NSG allows traffic among explicitly listed node IPs and TCP 6443 and
 50000 from the planned router IP, then denies other inbound traffic. It does
 not protect against a principal able to attach a NIC with that IP or modify
 the NSG. The future router must SNAT forwarded tailnet traffic or the NSG must
 be redesigned to admit only authorized tailnet ranges; verify this and return
-routes with actual traffic. No router VM has been deployed yet.
+routes with actual traffic before bootstrapping Talos.
 
 ## Findings and blockers
 
@@ -52,9 +52,9 @@ routes with actual traffic. No router VM has been deployed yet.
 3. **Router:** Tailscale [documents](https://tailscale.com/docs/features/workload-identity-federation)
    Azure managed-identity discovery on clients >=1.106.0. Tenant audience app,
    service principal, exact identity subject, scopes, routes and grants still
-   require administrator setup. Enrollment, direct UDP and DERP fallback
-   behind LB SNAT remain untested. The independently deployable management
-   project can create a router VM, but enrollment and routing remain untested.
+   require administrator setup. The router has enrolled and been reached
+   over Tailscale. Subnet routing, grants for all intended clients and
+   direct UDP and DERP fallback behind LB SNAT remain unverified end-to-end.
 4. **Operator:** [auth-mode API proxy](https://tailscale.com/docs/kubernetes-operator/api-server-access)
    impersonates Tailscale users or tagged node identities; RBAC and grants
    must explicitly authorize each. [Operator WIF](https://tailscale.com/docs/kubernetes-operator/manage-and-configure/workload-identity-federation)

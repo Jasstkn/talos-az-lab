@@ -9,6 +9,11 @@ func TestRouterReadiness(t *testing.T) {
 		wantErr bool
 	}{
 		{"ready", `{"value":[{"code":"ComponentStatus/StdOut/succeeded","message":"[stdout]\nTALOS_ROUTER_READY\n"}]}`, false},
+		{"azure cli ready", `{"value":[{"code":"ProvisioningState/succeeded","message":"Enable succeeded: \n[stdout]\nTALOS_ROUTER_READY\n\n[stderr]\n"}]}`, false},
+		{"azure cli script failed", `{"value":[{"code":"ProvisioningState/succeeded","message":"Enable succeeded: \n[stdout]\n\n[stderr]\nscript failed\n"}]}`, true},
+		{"marker on stderr", `{"value":[{"code":"ProvisioningState/succeeded","message":"Enable succeeded: \n[stdout]\n\n[stderr]\nTALOS_ROUTER_READY\n"}]}`, true},
+		{"missing stream delimiter", `{"value":[{"code":"ProvisioningState/succeeded","message":"[stdout]\nTALOS_ROUTER_READY\n"}]}`, true},
+		{"failed provisioning", `{"value":[{"code":"ProvisioningState/failed","message":"[stdout]\nTALOS_ROUTER_READY\n[stderr]\n"}]}`, true},
 		{"missing marker", `{"value":[{"code":"ComponentStatus/StdOut/succeeded","message":"not ready"}]}`, true},
 		{"failed command", `{"value":[{"code":"ComponentStatus/StdOut/failed","message":"TALOS_ROUTER_READY"}]}`, true},
 		{"partial marker", `{"value":[{"code":"ComponentStatus/StdOut/succeeded","message":"NOT_TALOS_ROUTER_READY"}]}`, true},

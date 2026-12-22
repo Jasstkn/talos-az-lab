@@ -50,11 +50,25 @@ func routerReady(output []byte) error {
 		return errors.New("Azure Run Command returned invalid output")
 	}
 	for _, status := range result.Value {
-		if status.Code == "ComponentStatus/StdOut/succeeded" {
-			for _, line := range strings.Split(status.Message, "\n") {
-				if strings.TrimSpace(line) == "TALOS_ROUTER_READY" {
-					return nil
-				}
+		var stdout string
+		switch status.Code {
+		case "ComponentStatus/StdOut/succeeded":
+			stdout = status.Message
+		case "ProvisioningState/succeeded":
+			_, output, ok := strings.Cut(status.Message, "[stdout]\n")
+			if !ok {
+				continue
+			}
+			stdout, _, ok = strings.Cut(output, "[stderr]\n")
+			if !ok {
+				continue
+			}
+		default:
+			continue
+		}
+		for _, line := range strings.Split(stdout, "\n") {
+			if strings.TrimSpace(line) == "TALOS_ROUTER_READY" {
+				return nil
 			}
 		}
 	}
