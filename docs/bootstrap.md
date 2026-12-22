@@ -90,10 +90,47 @@ result is **not a cluster**. Never run commands below in untrusted automation.
    Supply your reviewed, untracked config path instead of the example.
    After reviewing the preview and costs, `pulumi up` creates networking only.
    Verify NSGs, outbound rules and network access to backend/vault in Azure.
-   CI federation, router, VMs and platform are not provided.
+   The router VM, Talos VMs and platform are not provided.
 
 The Azure Blob backend uses `AZURE_STORAGE_ACCOUNT` and Azure SDK
 DefaultAzureCredential. Do not set account keys or SAS tokens. `ARM_*` OIDC
 variables alone are not necessarily recognized by the backend. Pulumi's
 Key Vault provider also uses Azure SDK credentials; verify both in CI before
 enabling deployment.
+
+## Protected GitHub foundation deployment
+
+`.github/workflows/deploy.yaml` runs on pushes to `main` or manual dispatch,
+after approval of the `bootstrap` environment. It previews and updates the
+bootstrap, infrastructure and management-identity stacks in that order. This
+is a foundation-only workflow, not an end-to-end cluster deployment; real
+runner authentication and access must be verified before relying on it.
+
+An administrator must first create and protect the `bootstrap` environment and
+configure the repository's main-branch protections. Bootstrap the deployment
+identity once with an exact OIDC subject
+`repo:<owner>/<repository>:environment:bootstrap`, issuer
+`https://token.actions.githubusercontent.com` and audience
+`api://AzureADTokenExchange`. The identity needs management-plane access to
+the state and lab resource groups and the subscription budget, Blob Data
+Contributor on the three project containers, and Key Vault Crypto User on
+the infrastructure and management keys. The currently configured identity
+has Contributor on both resource groups and Cost Management Contributor on
+the budget; these roles can modify resources and incur costs. Role assignment
+administration remains manual. Restrict changes to the deployment identity,
+branch and environment reviewers.
+
+Set environment variables `AZURE_STORAGE_ACCOUNT`, `AZURE_KEY_VAULT_NAME`,
+`AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. Set
+environment secrets `PULUMI_CONFIG_PASSPHRASE`, `PULUMI_BOOTSTRAP_CONFIG`,
+`PULUMI_INFRASTRUCTURE_CONFIG`, `PULUMI_MANAGEMENT_CONFIG` and
+`LAB_CONFIG_JSON`. The three configuration secrets contain the complete
+corresponding `Pulumi.dev.yaml` files, including the original secrets-provider
+metadata; the lab secret contains the reviewed JSON configuration. Update
+these secrets whenever their source configurations change. Keep independent,
+recoverable backups; GitHub secrets cannot be read back. Never commit them.
+
+Initialize the management stack in its own container using its own Key Vault
+key before supplying its config. It creates a router managed identity only.
+Each stack must be explicitly approved to provision. The workflow fails before
+running Pulumi if scope, providers or configuration fail its preflight checks.

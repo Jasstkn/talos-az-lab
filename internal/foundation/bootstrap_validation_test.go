@@ -20,6 +20,10 @@ func TestBootstrapRejectsInvalidBudgetInputs(t *testing.T) {
 		"non-finite budget":    func(a *BootstrapArgs) { a.BudgetEUR = math.NaN() },
 		"missing email":        func(a *BootstrapArgs) { a.BudgetEmail = nil },
 		"invalid start":        func(a *BootstrapArgs) { a.BudgetStartDate = "2026-12-15" },
+		"partial federation":   func(a *BootstrapArgs) { a.GitHubIdentityName = "github" },
+		"invalid subject": func(a *BootstrapArgs) {
+			a.GitHubIdentityName, a.GitHubRepository, a.GitHubEnvironment = "github", "owner/repo:evil", "bootstrap"
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			a := base

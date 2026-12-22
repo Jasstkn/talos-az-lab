@@ -43,8 +43,10 @@ deploy Azure resources or alter the tailnet before approval.
   GitHub deployment and create an exact GitHub repository **and protected
   environment** subject federation; review Azure RBAC least privilege.
   Provision and protect the GitHub environment, required reviewers, branch
-  protections and deployment variables separately. No privileged workflow is
-  implemented yet. GitHub plan and repository visibility determine whether
+  protections and deployment variables separately. The foundation workflow
+  and required scoped roles are described in [bootstrap](bootstrap.md); its
+  GitHub OIDC access has not yet been verified on a runner. GitHub plan and
+  repository visibility determine whether
   environment secrets, branch protection and required reviewers are available;
   verify the applicable [GitHub documentation](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
   and test access and enforcement before trusting them.

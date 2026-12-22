@@ -5,11 +5,13 @@ go 1.27.5
 require (
 	github.com/pulumi/pulumi-azure-native-sdk/consumption/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/keyvault/v3 v3.32.2
+	github.com/pulumi/pulumi-azure-native-sdk/managedidentity/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/network/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/resources/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/storage/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/v3 v3.32.2
 	github.com/pulumi/pulumi/sdk/v3 v3.282.0
+	gopkg.in/yaml.v3 v3.0.1
 )
 
 require (
@@ -119,6 +121,5 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc // indirect
 	google.golang.org/grpc v1.83.2 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
-	gopkg.in/yaml.v3 v3.0.1 // indirect
 	lukechampine.com/frand v1.4.2 // indirect
 )

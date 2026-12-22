@@ -1,0 +1,34 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/Jasstkn/talos-az-lab/internal/deploy"
+)
+
+func main() {
+	if os.Getenv("GITHUB_ACTIONS") != "true" || os.Getenv("GITHUB_REF") != "refs/heads/main" {
+		fmt.Fprintln(os.Stderr, "deployment requires a GitHub Actions run on main")
+		os.Exit(1)
+	}
+	s := deploy.Settings{
+		BootstrapConfig:      os.Getenv("PULUMI_BOOTSTRAP_CONFIG"),
+		InfrastructureConfig: os.Getenv("PULUMI_INFRASTRUCTURE_CONFIG"),
+		ManagementConfig:     os.Getenv("PULUMI_MANAGEMENT_CONFIG"),
+		LabConfig:            os.Getenv("LAB_CONFIG_JSON"),
+		Repository:           os.Getenv("GITHUB_REPOSITORY"),
+		SubscriptionID:       os.Getenv("AZURE_SUBSCRIPTION_ID"),
+		TenantID:             os.Getenv("AZURE_TENANT_ID"),
+		VaultName:            os.Getenv("AZURE_KEY_VAULT_NAME"),
+	}
+	if os.Getenv("PULUMI_CONFIG_PASSPHRASE") == "" || os.Getenv("AZURE_STORAGE_ACCOUNT") == "" {
+		fmt.Fprintln(os.Stderr, "bootstrap passphrase and Azure storage account must be configured")
+		os.Exit(1)
+	}
+	if err := deploy.Deploy(context.Background(), ".", s, deploy.Pulumi); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}

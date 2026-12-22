@@ -1,0 +1,7 @@
+config:
+  azure-native:subscriptionId: 00000000-0000-0000-0000-000000000000
+  azure-native:tenantId: 00000000-0000-0000-0000-000000000000
+  lab:location: swedencentral
+  lab:resourceGroup: talos-az-lab
+  lab:identityName: talos-lab-router
+  lab:approvedToProvision: false

@@ -168,6 +168,8 @@ github.com/pulumi/pulumi-azure-native-sdk/consumption/v3 v3.32.2 h1:1+exd6HTqYeQ
 github.com/pulumi/pulumi-azure-native-sdk/consumption/v3 v3.32.2/go.mod h1:S4VOiwA3NuEFzBki3GT7DUZeAqUJgIaHVt/CqXkUTK4=
 github.com/pulumi/pulumi-azure-native-sdk/keyvault/v3 v3.32.2 h1:Yd9bEZe1KHn3frtk262thMcmkr6DXAu2cAOuXxHV06w=
 github.com/pulumi/pulumi-azure-native-sdk/keyvault/v3 v3.32.2/go.mod h1:m1gB84ITNj5j0cdFwKwB8kiYAVxWNlc/XcL71qaTEaw=
+github.com/pulumi/pulumi-azure-native-sdk/managedidentity/v3 v3.32.2 h1:mtvN3xJBbkJQTAyrH5BY8FYScZE8Epl7+Ba3nzikYjs=
+github.com/pulumi/pulumi-azure-native-sdk/managedidentity/v3 v3.32.2/go.mod h1:HjNk8C8PeyMC3QCQXnHY/1SXMbe3a6nIoTC5gV0rCzU=
 github.com/pulumi/pulumi-azure-native-sdk/network/v3 v3.32.2 h1:2YCV756pqr4EnSUTxkkeC6ySZC2bsd/+BAkdm/zvARg=
 github.com/pulumi/pulumi-azure-native-sdk/network/v3 v3.32.2/go.mod h1:UykOsX/2kS8EsnXGw96K4xpAoM1vKVSihtYMfq9Wnns=
 github.com/pulumi/pulumi-azure-native-sdk/resources/v3 v3.32.2 h1:0tezFTo4RfzbdYlV5ihLDUmbNEg7891Yv+nbClEO9eI=
