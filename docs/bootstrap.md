@@ -95,8 +95,9 @@ result is **not a cluster**. Never run commands below in untrusted automation.
 The Azure Blob backend uses `AZURE_STORAGE_ACCOUNT` and Azure SDK
 DefaultAzureCredential. Do not set account keys or SAS tokens. `ARM_*` OIDC
 variables alone are not necessarily recognized by the backend. Pulumi's
-Key Vault provider also uses Azure SDK credentials; verify both in CI before
-enabling deployment.
+Key Vault provider also uses Azure SDK credentials. The GitHub workflow selects
+`AzureCLICredential` explicitly so the SDK uses the OIDC-authenticated Azure
+CLI session rather than the hosted runner's unrelated managed identity.
 
 ## Protected GitHub foundation deployment
 

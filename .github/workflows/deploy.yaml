@@ -43,6 +43,7 @@ jobs:
       - name: Deploy configured projects
         run: go run ./cmd/deploy
         env:
+          AZURE_TOKEN_CREDENTIALS: AzureCLICredential
           PULUMI_CONFIG_PASSPHRASE: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}
           PULUMI_BOOTSTRAP_CONFIG: ${{ secrets.PULUMI_BOOTSTRAP_CONFIG }}
           PULUMI_INFRASTRUCTURE_CONFIG: ${{ secrets.PULUMI_INFRASTRUCTURE_CONFIG }}
