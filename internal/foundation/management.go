@@ -25,8 +25,17 @@ func (a ManagementIdentityArgs) Validate() error {
 }
 
 func ManagementIdentity(ctx *pulumi.Context, a ManagementIdentityArgs) error {
+	return Management(ctx, a, nil)
+}
+
+func Management(ctx *pulumi.Context, a ManagementIdentityArgs, router *RouterArgs) error {
 	if err := a.Validate(); err != nil {
 		return err
+	}
+	if router != nil {
+		if err := router.Validate(a); err != nil {
+			return err
+		}
 	}
 	identity, err := managedidentity.NewUserAssignedIdentity(ctx, "router", &managedidentity.UserAssignedIdentityArgs{
 		Location: pulumi.String(a.Location), ResourceGroupName: pulumi.String(a.ResourceGroup),
@@ -38,5 +47,8 @@ func ManagementIdentity(ctx *pulumi.Context, a ManagementIdentityArgs) error {
 	ctx.Export("identityID", identity.ID())
 	ctx.Export("clientID", identity.ClientId)
 	ctx.Export("principalID", identity.PrincipalId)
+	if router != nil {
+		return createRouter(ctx, a, *router, identity)
+	}
 	return nil
 }

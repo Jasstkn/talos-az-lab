@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Jasstkn/talos-az-lab/internal/config"
+	"github.com/Jasstkn/talos-az-lab/internal/foundation"
 	"gopkg.in/yaml.v3"
 )
 
@@ -24,6 +26,15 @@ type Settings struct {
 	SubscriptionID       string
 	TenantID             string
 	VaultName            string
+	TailscaleClientID    string
+	TailscaleAudience    string
+}
+
+type stackConfig struct {
+	EncryptionSalt  string         `yaml:"encryptionsalt"`
+	SecretsProvider string         `yaml:"secretsprovider"`
+	EncryptedKey    string         `yaml:"encryptedkey"`
+	Config          map[string]any `yaml:"config"`
 }
 
 func (s Settings) Validate() error {
@@ -32,14 +43,9 @@ func (s Settings) Validate() error {
 		s.SubscriptionID == "" || s.TenantID == "" || s.VaultName == "" {
 		return errors.New("all deployment configuration secrets and scope variables must be set")
 	}
-	if _, err := config.Decode(strings.NewReader(s.LabConfig)); err != nil {
+	lab, err := config.Decode(strings.NewReader(s.LabConfig))
+	if err != nil {
 		return fmt.Errorf("invalid lab configuration: %w", err)
-	}
-	type stackConfig struct {
-		EncryptionSalt  string         `yaml:"encryptionsalt"`
-		SecretsProvider string         `yaml:"secretsprovider"`
-		EncryptedKey    string         `yaml:"encryptedkey"`
-		Config          map[string]any `yaml:"config"`
 	}
 	for _, item := range []struct{ project, value string }{
 		{"bootstrap", s.BootstrapConfig}, {"infrastructure", s.InfrastructureConfig}, {"management", s.ManagementConfig},
@@ -78,23 +84,59 @@ func (s Settings) Validate() error {
 		if item.project == "infrastructure" && stack.Config["lab:configFile"] != "../../.local/lab.dev.json" {
 			return errors.New("infrastructure stack must use the supplied lab configuration")
 		}
+		if item.project == "management" {
+			enabled, ok := stack.Config["lab:enableManagementRouter"]
+			if ok && fmt.Sprint(enabled) != "true" && fmt.Sprint(enabled) != "false" {
+				return errors.New("management router flag must be true or false")
+			}
+			if ok && fmt.Sprint(enabled) == "true" {
+				base := fmt.Sprintf("/subscriptions/%s/resourceGroups/%s/providers/Microsoft.Network/", s.SubscriptionID, lab.Name)
+				vmSize, _ := stack.Config["lab:routerVMSize"].(string)
+				router := foundation.RouterArgs{
+					Lab: lab, SubscriptionID: s.SubscriptionID,
+					SubnetID:          base + "virtualNetworks/placeholder/subnets/placeholder",
+					BackendPoolID:     base + "loadBalancers/placeholder/backendAddressPools/placeholder",
+					VMSize:            vmSize,
+					TailscaleClientID: s.TailscaleClientID, TailscaleAudience: s.TailscaleAudience,
+				}
+				identity := foundation.ManagementIdentityArgs{
+					Location: fmt.Sprint(stack.Config["lab:location"]), ResourceGroup: fmt.Sprint(stack.Config["lab:resourceGroup"]),
+				}
+				if err := router.Validate(identity); err != nil {
+					return fmt.Errorf("invalid management router configuration: %w", err)
+				}
+			}
+		}
 	}
 	return nil
 }
 
-type Runner func(context.Context, string, ...string) error
+type Runner func(context.Context, string, ...string) (string, error)
+type RouterCheck func(context.Context, string) error
 
-func Pulumi(ctx context.Context, dir string, args ...string) error {
+func Pulumi(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "pulumi", args...)
 	cmd.Dir = dir
-	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
-	return cmd.Run()
+	if len(args) > 1 && args[0] == "stack" && args[1] == "output" {
+		output, err := cmd.Output()
+		return string(output), err
+	}
+	cmd.Stdout = os.Stdout
+	return "", cmd.Run()
 }
 
-func Deploy(ctx context.Context, root string, s Settings, run Runner) error {
+func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRouter RouterCheck) error {
 	if err := s.Validate(); err != nil {
 		return err
+	}
+	var management stackConfig
+	if err := yaml.Unmarshal([]byte(s.ManagementConfig), &management); err != nil {
+		return fmt.Errorf("decode management configuration: %w", err)
+	}
+	routerEnabled := fmt.Sprint(management.Config["lab:enableManagementRouter"]) == "true"
+	if routerEnabled && checkRouter == nil {
+		return errors.New("router readiness check is required")
 	}
 	files := []struct{ path, data string }{
 		{".local/lab.dev.json", s.LabConfig},
@@ -120,16 +162,66 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner) error {
 			return fmt.Errorf("close deployment configuration %s: %w", file.path, closeErr)
 		}
 	}
+	var subnetID, backendPoolID string
 	for _, project := range []string{"bootstrap", "infrastructure", "management"} {
 		dir := filepath.Join(root, "infra", project)
-		for _, args := range [][]string{
+		commands := [][]string{
 			{"login", "azblob://" + project, "--non-interactive"},
 			{"stack", "select", "dev", "--non-interactive"},
-			{"preview", "--stack", "dev", "--non-interactive", "--suppress-outputs"},
-			{"up", "--stack", "dev", "--non-interactive", "--suppress-outputs", "--yes"},
-		} {
-			if err := run(ctx, dir, args...); err != nil {
+		}
+		if project == "management" && routerEnabled {
+			commands = append(commands,
+				[]string{"config", "set", "lab:subnetID", subnetID, "--stack", "dev", "--non-interactive"},
+				[]string{"config", "set", "lab:backendPoolID", backendPoolID, "--stack", "dev", "--non-interactive"})
+		}
+		commands = append(commands,
+			[]string{"preview", "--stack", "dev", "--non-interactive", "--suppress-outputs"},
+			[]string{"up", "--stack", "dev", "--non-interactive", "--suppress-outputs", "--yes"})
+		for _, args := range commands {
+			if _, err := run(ctx, dir, args...); err != nil {
 				return fmt.Errorf("%s %s failed: %w", project, args[0], err)
+			}
+		}
+		if project == "infrastructure" && routerEnabled {
+			output, err := run(ctx, dir, "stack", "output", "--stack", "dev", "--json", "--non-interactive")
+			if err != nil {
+				return fmt.Errorf("infrastructure stack output failed: %w", err)
+			}
+			var network struct {
+				SubnetID      string `json:"subnetID"`
+				BackendPoolID string `json:"backendPoolID"`
+				ResourceGroup string `json:"resourceGroup"`
+				Location      string `json:"location"`
+			}
+			if err := json.Unmarshal([]byte(output), &network); err != nil {
+				return errors.New("infrastructure stack returned invalid network outputs")
+			}
+			lab, err := config.Decode(strings.NewReader(s.LabConfig))
+			if err != nil {
+				return err
+			}
+			identity := foundation.ManagementIdentityArgs{Location: network.Location, ResourceGroup: network.ResourceGroup}
+			router := foundation.RouterArgs{Lab: lab, SubscriptionID: s.SubscriptionID,
+				SubnetID: network.SubnetID, BackendPoolID: network.BackendPoolID,
+				TailscaleClientID: s.TailscaleClientID, TailscaleAudience: s.TailscaleAudience}
+			router.VMSize, _ = management.Config["lab:routerVMSize"].(string)
+			if err := router.Validate(identity); err != nil {
+				return fmt.Errorf("invalid infrastructure outputs for router: %w", err)
+			}
+			subnetID, backendPoolID = network.SubnetID, network.BackendPoolID
+		}
+		if project == "management" && routerEnabled {
+			output, err := run(ctx, dir, "stack", "output", "routerVMID", "--stack", "dev", "--json", "--non-interactive")
+			if err != nil {
+				return fmt.Errorf("management router output failed: %w", err)
+			}
+			var vmID string
+			if err := json.Unmarshal([]byte(output), &vmID); err != nil ||
+				!validRouterVMID(vmID, s.SubscriptionID, fmt.Sprint(management.Config["lab:resourceGroup"])) {
+				return errors.New("management stack returned an invalid router VM ID")
+			}
+			if err := checkRouter(ctx, vmID); err != nil {
+				return fmt.Errorf("router readiness check failed: %w", err)
 			}
 		}
 	}

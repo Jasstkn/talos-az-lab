@@ -24,12 +24,14 @@ func main() {
 		SubscriptionID:       os.Getenv("AZURE_SUBSCRIPTION_ID"),
 		TenantID:             os.Getenv("AZURE_TENANT_ID"),
 		VaultName:            os.Getenv("AZURE_KEY_VAULT_NAME"),
+		TailscaleClientID:    os.Getenv("TAILSCALE_ROUTER_CLIENT_ID"),
+		TailscaleAudience:    os.Getenv("TAILSCALE_ROUTER_AUDIENCE"),
 	}
 	if os.Getenv("PULUMI_CONFIG_PASSPHRASE") == "" || os.Getenv("AZURE_STORAGE_ACCOUNT") == "" {
 		fmt.Fprintln(os.Stderr, "bootstrap passphrase and Azure storage account must be configured")
 		os.Exit(1)
 	}
-	if err := deploy.Deploy(context.Background(), ".", s, deploy.Pulumi); err != nil {
+	if err := deploy.Deploy(context.Background(), ".", s, deploy.Pulumi, deploy.CheckRouter); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

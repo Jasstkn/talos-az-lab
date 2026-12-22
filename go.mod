@@ -3,6 +3,7 @@ module github.com/Jasstkn/talos-az-lab
 go 1.27.5
 
 require (
+	github.com/pulumi/pulumi-azure-native-sdk/compute/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/consumption/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/keyvault/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/managedidentity/v3 v3.32.2

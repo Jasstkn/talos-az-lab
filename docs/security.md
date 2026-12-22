@@ -24,9 +24,13 @@
   marked with `pulumi.ToSecret` / `additionalSecretOutputs` and verified in
   encrypted state. `pulumi stack export --show-secrets` is unsafe.
 - GitHub PR validation has read-only permissions and no cloud or tailnet
-  credentials. There are no privileged deployment workflows in this revision.
-  Future OIDC trust must match the specific repo and protected environment,
-  use minimal scoped roles and never run untrusted PR code with credentials.
+  credentials. The protected deployment workflow uses an exact immutable
+  repository/environment OIDC subject and scoped Azure roles. It never runs
+  untrusted PR code with deployment credentials.
+- The optional router uses an Azure managed identity and Tailscale federation,
+  without auth keys in custom data. The VM has no public IP, password or
+  configured SSH service. Azure Run Command is a separate, privileged recovery
+  path when the VM agent is working. Restrict its Azure RBAC permissions.
 - NSGs and no NIC public IP are defense in depth; the public egress LB must
   have no inbound rules. The example grants node-to-node traffic only from
   node IPs, not arbitrary VNet clients. Review effective Azure rules and

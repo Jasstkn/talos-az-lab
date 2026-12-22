@@ -102,9 +102,9 @@ enabling deployment.
 
 `.github/workflows/deploy.yaml` runs on pushes to `main` or manual dispatch,
 after approval of the `bootstrap` environment. It previews and updates the
-bootstrap, infrastructure and management-identity stacks in that order. This
-is a foundation-only workflow, not an end-to-end cluster deployment; real
-runner authentication and access must be verified before relying on it.
+bootstrap, infrastructure and management stacks in that order. This remains
+a foundation-only workflow, not an end-to-end cluster deployment. GitHub OIDC
+and foundation deployment have been verified on a hosted runner.
 
 An administrator must first create and protect the `bootstrap` environment and
 configure the repository's main-branch protections. Bootstrap the deployment
@@ -135,6 +135,36 @@ these secrets whenever their source configurations change. Keep independent,
 recoverable backups; GitHub secrets cannot be read back. Never commit them.
 
 Initialize the management stack in its own container using its own Key Vault
-key before supplying its config. It creates a router managed identity only.
-Each stack must be explicitly approved to provision. The workflow fails before
-running Pulumi if scope, providers or configuration fail its preflight checks.
+key before supplying its config. Each stack must be explicitly approved to
+provision. The workflow fails before running Pulumi if scope, providers or
+configuration fail its preflight checks.
+
+## Optional temporary router
+
+The router defaults to disabled. To enable it, first configure a Tailscale
+federated identity scoped to the router's managed identity and the
+`tag:talos-lab-router` tag, then set the non-secret environment variables
+`TAILSCALE_ROUTER_CLIENT_ID` (Tailscale's credential client ID) and
+`TAILSCALE_ROUTER_AUDIENCE` (the Entra audience application's client ID).
+Set `lab:enableManagementRouter` to `true` in the protected management stack
+config secret only after reviewing VM and disk costs. The workflow obtains the
+subnet and outbound backend pool IDs from the infrastructure stack.
+
+The VM has no public IP, password or configured SSH server. It uses pinned
+Ubuntu and Tailscale versions and advertises only the node /32 routes, with
+subnet-route SNAT. Its Tailscale enrollment, effective NSG rules, direct UDP,
+DERP fallback and route access must be tested before using it. A tailnet
+administrator must approve the advertised routes and restrict grants to
+authorized clients; creating the credential alone does not grant access.
+The router defaults to `Standard_B1ms`; override `lab:routerVMSize` only after
+checking regional availability, quota, compatibility and current costs.
+Azure Run Command requires a working VM agent and privileged Azure access and
+is a recovery path, not a replacement for tested Tailscale connectivity.
+When enabled, the workflow uses Run Command to require successful cloud-init
+and Tailscale enrollment. It fails if the VM agent or enrollment is not ready;
+device approval may be needed. Route approval and traffic tests are separate.
+
+Setting the flag to `false` removes the router VM, its OS disk and NIC; it
+keeps the protected managed identity. This is billable until removal and
+does not deploy Talos. The current node NSG is not safe for initial Talos
+maintenance mode; see [Talos bootstrap](talos-bootstrap.md).

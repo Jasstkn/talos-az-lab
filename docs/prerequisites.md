@@ -45,7 +45,7 @@ deploy Azure resources or alter the tailnet before approval.
   Provision and protect the GitHub environment, required reviewers, branch
   protections and deployment variables separately. The foundation workflow
   and required scoped roles are described in [bootstrap](bootstrap.md); its
-  GitHub OIDC access has not yet been verified on a runner. GitHub plan and
+  GitHub OIDC access has been verified on a runner. GitHub plan and
   repository visibility determine whether
   environment secrets, branch protection and required reviewers are available;
   verify the applicable [GitHub documentation](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)

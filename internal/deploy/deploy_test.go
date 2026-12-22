@@ -53,10 +53,10 @@ func TestDeployRejectsMismatchedScopesBeforeRunning(t *testing.T) {
 	s := fixture(t)
 	s.Repository = "other/repo"
 	run := false
-	err := Deploy(context.Background(), t.TempDir(), s, func(context.Context, string, ...string) error {
+	err := Deploy(context.Background(), t.TempDir(), s, func(context.Context, string, ...string) (string, error) {
 		run = true
-		return nil
-	})
+		return "", nil
+	}, nil)
 	if err == nil || run {
 		t.Fatal("mismatched federation scope must fail before invoking Pulumi")
 	}
@@ -79,13 +79,13 @@ func TestDeployRunsProjectsInOrderAndStopsOnFailure(t *testing.T) {
 	root := t.TempDir()
 	s := fixture(t)
 	var calls []string
-	err := Deploy(context.Background(), root, s, func(_ context.Context, dir string, args ...string) error {
+	err := Deploy(context.Background(), root, s, func(_ context.Context, dir string, args ...string) (string, error) {
 		calls = append(calls, filepath.Base(dir)+":"+args[0])
 		if filepath.Base(dir) == "infrastructure" && args[0] == "preview" {
-			return errors.New("preview failed")
+			return "", errors.New("preview failed")
 		}
-		return nil
-	})
+		return "", nil
+	}, nil)
 	if err == nil || !strings.Contains(err.Error(), "infrastructure preview") {
 		t.Fatalf("expected infrastructure preview failure, got %v", err)
 	}
@@ -103,10 +103,10 @@ func TestDeployRunsProjectsInOrderAndStopsOnFailure(t *testing.T) {
 
 func TestDeployRunsAllProjects(t *testing.T) {
 	var calls []string
-	err := Deploy(context.Background(), t.TempDir(), fixture(t), func(_ context.Context, dir string, args ...string) error {
+	err := Deploy(context.Background(), t.TempDir(), fixture(t), func(_ context.Context, dir string, args ...string) (string, error) {
 		calls = append(calls, filepath.Base(dir)+":"+args[0])
-		return nil
-	})
+		return "", nil
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,14 +118,90 @@ func TestDeployRunsAllProjects(t *testing.T) {
 	}
 }
 
+func routerSettings(t *testing.T) Settings {
+	t.Helper()
+	s := fixture(t)
+	s.SubscriptionID = "11111111-1111-1111-1111-111111111111"
+	s.BootstrapConfig = strings.Replace(s.BootstrapConfig, "lab:subscriptionID: sub", "lab:subscriptionID: "+s.SubscriptionID, 1)
+	s.InfrastructureConfig = strings.Replace(s.InfrastructureConfig, "azure-native:subscriptionId: sub", "azure-native:subscriptionId: "+s.SubscriptionID, 1)
+	s.ManagementConfig = strings.Replace(s.ManagementConfig, "azure-native:subscriptionId: sub", "azure-native:subscriptionId: "+s.SubscriptionID, 1)
+	s.ManagementConfig += "  lab:enableManagementRouter: \"true\"\n  lab:resourceGroup: talos-az-lab\n  lab:location: swedencentral\n"
+	s.TailscaleClientID = "test-client-identifier-12345"
+	s.TailscaleAudience = "22222222-2222-2222-2222-222222222222"
+	return s
+}
+
+func TestDeploySuppliesRouterNetworkOutputs(t *testing.T) {
+	s := routerSettings(t)
+	base := "/subscriptions/" + s.SubscriptionID + "/resourceGroups/talos-az-lab/providers/Microsoft.Network/"
+	subnet := base + "virtualNetworks/lab/subnets/nodes"
+	pool := base + "loadBalancers/egress/backendAddressPools/nodes"
+	outputs := `{"subnetID":"` + subnet + `","backendPoolID":"` + pool + `","resourceGroup":"talos-az-lab","location":"swedencentral"}`
+	vmID := "/subscriptions/" + s.SubscriptionID + "/resourceGroups/talos-az-lab/providers/Microsoft.Compute/virtualMachines/router"
+	var calls []string
+	checked := false
+	err := Deploy(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
+		calls = append(calls, filepath.Base(dir)+":"+strings.Join(args, " "))
+		if filepath.Base(dir) == "infrastructure" && len(args) > 1 && args[0] == "stack" && args[1] == "output" {
+			return outputs, nil
+		}
+		if filepath.Base(dir) == "management" && len(args) > 2 && args[0] == "stack" && args[1] == "output" {
+			return `"` + vmID + `"`, nil
+		}
+		return "", nil
+	}, func(_ context.Context, id string) error {
+		checked = id == vmID
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(calls, "\n")
+	if !strings.Contains(joined, "management:config set lab:subnetID "+subnet) ||
+		!strings.Contains(joined, "management:config set lab:backendPoolID "+pool) ||
+		strings.Index(joined, "infrastructure:stack output") > strings.Index(joined, "management:preview") || !checked {
+		t.Fatal("management must consume the current infrastructure outputs before preview")
+	}
+}
+
+func TestDeployRejectsInvalidRouterBeforeUpdating(t *testing.T) {
+	s := routerSettings(t)
+	s.TailscaleClientID = "bad;command"
+	called := false
+	err := Deploy(context.Background(), t.TempDir(), s, func(context.Context, string, ...string) (string, error) {
+		called = true
+		return "", nil
+	}, nil)
+	if err == nil || called {
+		t.Fatal("invalid router configuration must fail before Pulumi runs")
+	}
+}
+
+func TestDeployRejectsUnexpectedRouterNetwork(t *testing.T) {
+	s := routerSettings(t)
+	calledManagement := false
+	err := Deploy(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
+		if filepath.Base(dir) == "management" {
+			calledManagement = true
+		}
+		if filepath.Base(dir) == "infrastructure" && len(args) > 1 && args[0] == "stack" && args[1] == "output" {
+			return `{"subnetID":"/wrong","backendPoolID":"/wrong","resourceGroup":"talos-az-lab","location":"swedencentral"}`, nil
+		}
+		return "", nil
+	}, func(context.Context, string) error { return nil })
+	if err == nil || calledManagement {
+		t.Fatal("invalid network outputs must stop deployment before management")
+	}
+}
+
 func TestDeployRejectsInvalidConfigBeforeRunning(t *testing.T) {
 	s := fixture(t)
 	s.LabConfig = "{}"
 	run := false
-	err := Deploy(context.Background(), t.TempDir(), s, func(context.Context, string, ...string) error {
+	err := Deploy(context.Background(), t.TempDir(), s, func(context.Context, string, ...string) (string, error) {
 		run = true
-		return nil
-	})
+		return "", nil
+	}, nil)
 	if err == nil || run {
 		t.Fatal("invalid configuration must fail before invoking Pulumi")
 	}
@@ -140,10 +216,10 @@ func TestDeployNeverOverwritesExistingConfig(t *testing.T) {
 	if err := os.WriteFile(path, []byte("existing"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	err := Deploy(context.Background(), root, fixture(t), func(context.Context, string, ...string) error {
+	err := Deploy(context.Background(), root, fixture(t), func(context.Context, string, ...string) (string, error) {
 		t.Fatal("Pulumi must not run when configuration exists")
-		return nil
-	})
+		return "", nil
+	}, nil)
 	data, readErr := os.ReadFile(path)
 	if err == nil || readErr != nil || string(data) != "existing" {
 		t.Fatal("existing configuration must be preserved")

@@ -25,6 +25,9 @@ func (m *mocks) NewResource(args pulumi.MockResourceArgs) (string, resource.Prop
 	if _, ok := out["location"]; !ok {
 		out["location"] = resource.NewStringProperty("swedencentral")
 	}
+	if args.TypeToken == "azure-native:managedidentity:UserAssignedIdentity" {
+		out["clientId"] = resource.NewStringProperty("11111111-1111-1111-1111-111111111111")
+	}
 	return "/subscriptions/test/resourceGroups/test/" + args.Name, out, nil
 }
 

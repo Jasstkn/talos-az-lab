@@ -4,4 +4,7 @@ config:
   lab:location: swedencentral
   lab:resourceGroup: talos-az-lab
   lab:identityName: talos-lab-router
+  # Enabling the router incurs VM and disk costs. The pipeline supplies network IDs.
+  lab:enableManagementRouter: false
+  lab:routerVMSize: Standard_B1ms
   lab:approvedToProvision: false
