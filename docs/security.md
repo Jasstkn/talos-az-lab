@@ -29,8 +29,10 @@
   untrusted PR code with deployment credentials.
 - The optional router uses an Azure managed identity and Tailscale federation,
   without auth keys in custom data. The VM has no public IP, password or
-  configured SSH service. Azure Run Command is a separate, privileged recovery
-  path when the VM agent is working. Restrict its Azure RBAC permissions.
+  enabled SSH service after cloud-init. Azure requires a provisioning public
+  key; generate it without retaining its private key. Azure Run Command is a
+  separate, privileged recovery path when the VM agent is working. Restrict its
+  Azure RBAC permissions.
 - NSGs and no NIC public IP are defense in depth; the public egress LB must
   have no inbound rules. The example grants node-to-node traffic only from
   node IPs, not arbitrary VNet clients. Review effective Azure rules and

@@ -147,12 +147,31 @@ federated identity scoped to the router's managed identity and the
 `tag:talos-lab-router` tag, then set the non-secret environment variables
 `TAILSCALE_ROUTER_CLIENT_ID` (Tailscale's credential client ID) and
 `TAILSCALE_ROUTER_AUDIENCE` (the Entra audience application's client ID).
+Azure requires an SSH public key even though this router disables SSH. Supply
+an Ed25519 public key as `AZURE_ROUTER_PROVISIONING_PUBLIC_KEY`; generate it
+without retaining its private key. Keep the public value stable for the VM's
+lifetime. Do not use a personal login key.
+
+For initial setup, from the repository root, after replacing `<owner/repo>`:
+
+```sh
+key="$(go run ./cmd/router-provisioning-key)" &&
+  test -n "$key" &&
+  printf '%s' "$key" | gh variable set AZURE_ROUTER_PROVISIONING_PUBLIC_KEY \
+    --env bootstrap --repo <owner/repo>
+unset key
+```
+
+Do not rerun this for an existing router: changing the key can cause VM
+replacement. The command keeps only the public key and discards the private
+key in memory.
+
 Set `lab:enableManagementRouter` to `true` in the protected management stack
 config secret only after reviewing VM and disk costs. The workflow obtains the
 subnet and outbound backend pool IDs from the infrastructure stack.
 
-The VM has no public IP, password or configured SSH server. It uses pinned
-Ubuntu and Tailscale versions and advertises only the node /32 routes, with
+The VM has no public IP or password; cloud-init disables its SSH server. It
+uses pinned Ubuntu and Tailscale versions and advertises only node /32 routes, with
 subnet-route SNAT. Its Tailscale enrollment, effective NSG rules, direct UDP,
 DERP fallback and route access must be tested before using it. A tailnet
 administrator must approve the advertised routes and restrict grants to

@@ -2,11 +2,15 @@ package deploy
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/crypto/ssh"
 )
 
 func fixture(t *testing.T) Settings {
@@ -128,6 +132,15 @@ func routerSettings(t *testing.T) Settings {
 	s.ManagementConfig += "  lab:enableManagementRouter: \"true\"\n  lab:resourceGroup: talos-az-lab\n  lab:location: swedencentral\n"
 	s.TailscaleClientID = "test-client-identifier-12345"
 	s.TailscaleAudience = "22222222-2222-2222-2222-222222222222"
+	public, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := ssh.NewPublicKey(public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.RouterProvisioningKey = strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))
 	return s
 }
 
@@ -165,15 +178,20 @@ func TestDeploySuppliesRouterNetworkOutputs(t *testing.T) {
 }
 
 func TestDeployRejectsInvalidRouterBeforeUpdating(t *testing.T) {
-	s := routerSettings(t)
-	s.TailscaleClientID = "bad;command"
-	called := false
-	err := Deploy(context.Background(), t.TempDir(), s, func(context.Context, string, ...string) (string, error) {
-		called = true
-		return "", nil
-	}, nil)
-	if err == nil || called {
-		t.Fatal("invalid router configuration must fail before Pulumi runs")
+	for _, mutate := range []func(*Settings){
+		func(s *Settings) { s.TailscaleClientID = "bad;command" },
+		func(s *Settings) { s.RouterProvisioningKey = "" },
+	} {
+		s := routerSettings(t)
+		mutate(&s)
+		called := false
+		err := Deploy(context.Background(), t.TempDir(), s, func(context.Context, string, ...string) (string, error) {
+			called = true
+			return "", nil
+		}, nil)
+		if err == nil || called {
+			t.Fatal("invalid router configuration must fail before Pulumi runs")
+		}
 	}
 }
 
