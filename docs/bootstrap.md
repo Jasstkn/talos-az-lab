@@ -187,4 +187,6 @@ device approval may be needed. Route approval and traffic tests are separate.
 Setting the flag to `false` removes the router VM, its OS disk and NIC; it
 keeps the protected managed identity. This is billable until removal and
 does not deploy Talos. The current node NSG is not safe for initial Talos
-maintenance mode; see [Talos bootstrap](talos-bootstrap.md).
+maintenance mode on its own; verify the separate NIC isolation and tailnet
+grants before creating any node, then check effective rules after boot. See
+[Talos bootstrap](talos-bootstrap.md).

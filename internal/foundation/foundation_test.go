@@ -67,6 +67,10 @@ func TestNetworkSecurityInvariants(t *testing.T) {
 		if ip["privateIPAllocationMethod"].StringValue() != "Static" || len(ip["loadBalancerBackendAddressPools"].ArrayValue()) != 1 {
 			t.Errorf("%s must use static private IP and LB pool", nic.Name)
 		}
+		nsg := nic.Inputs["networkSecurityGroup"].ObjectValue()
+		if !strings.HasSuffix(nsg["id"].StringValue(), "/talos-maintenance") {
+			t.Errorf("%s must use the maintenance isolation NSG", nic.Name)
+		}
 	}
 	lbs := m.byType("azure-native:network:LoadBalancer")
 	if len(lbs) != 1 {
@@ -87,20 +91,56 @@ func TestNetworkSecurityInvariants(t *testing.T) {
 		t.Error("default outbound access must be disabled")
 	}
 	nsgs := m.byType("azure-native:network:NetworkSecurityGroup")
-	if len(nsgs) != 1 {
-		t.Fatal("expected one NSG")
+	if len(nsgs) != 2 {
+		t.Fatal("expected subnet and maintenance NSGs")
 	}
-	rules := nsgs[0].Inputs["securityRules"].ArrayValue()
-	foundDeny := false
-	for _, r := range rules {
-		props := r.ObjectValue()
-		if props["access"].StringValue() == "Deny" && props["sourceAddressPrefix"].StringValue() == "*" &&
-			props["direction"].StringValue() == "Inbound" {
-			foundDeny = true
+	for _, nsg := range nsgs {
+		rules := nsg.Inputs["securityRules"].ArrayValue()
+		foundDeny := false
+		for _, r := range rules {
+			props := r.ObjectValue()
+			if props["access"].StringValue() == "Deny" && props["sourceAddressPrefix"].StringValue() == "*" &&
+				props["direction"].StringValue() == "Inbound" {
+				foundDeny = true
+			}
 		}
-	}
-	if !foundDeny {
-		t.Error("expected explicit deny for other inbound traffic")
+		if !foundDeny {
+			t.Errorf("%s must explicitly deny other inbound traffic", nsg.Name)
+		}
+		if nsg.Name == "talos-maintenance" {
+			if len(rules) != 2 {
+				t.Fatal("maintenance NSG must permit only the router and deny all other inbound traffic")
+			}
+			allow := rules[0].ObjectValue()
+			if allow["name"].StringValue() != "router-maintenance" ||
+				allow["access"].StringValue() != "Allow" ||
+				allow["direction"].StringValue() != "Inbound" ||
+				allow["protocol"].StringValue() != "Tcp" ||
+				allow["priority"].NumberValue() != 100 ||
+				allow["sourceAddressPrefix"].StringValue() != c.ManagementIP+"/32" ||
+				allow["destinationPortRange"].StringValue() != "50000" {
+				t.Error("maintenance NSG must admit only the router to TCP 50000")
+			}
+			destinations := allow["destinationAddressPrefixes"].ArrayValue()
+			if len(destinations) != 1+len(c.WorkerIPs) {
+				t.Error("maintenance NSG must target only configured nodes")
+			}
+			for i, ip := range append([]string{c.ControlPlaneIP}, c.WorkerIPs...) {
+				if len(destinations) > i && destinations[i].StringValue() != ip+"/32" {
+					t.Errorf("maintenance destination %d must be the configured node IP", i)
+				}
+			}
+			deny := rules[1].ObjectValue()
+			if deny["access"].StringValue() != "Deny" ||
+				deny["direction"].StringValue() != "Inbound" ||
+				deny["priority"].NumberValue() != 4000 ||
+				deny["sourceAddressPrefix"].StringValue() != "*" ||
+				deny["destinationAddressPrefix"].StringValue() != "*" ||
+				deny["sourcePortRange"].StringValue() != "*" ||
+				deny["destinationPortRange"].StringValue() != "*" {
+				t.Error("maintenance NSG must deny all other inbound traffic")
+			}
+		}
 	}
 }
 

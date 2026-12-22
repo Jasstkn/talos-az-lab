@@ -37,8 +37,12 @@ reach it can attempt configuration. During initial boot use a separate,
 strict bootstrap NSG/NIC policy that admits TCP 50000 only from the temporary
 management router, not from peer nodes, the Internet or other VNet resources.
 Restrict Azure permissions to modify NICs, NSGs, routes, VM identity and
-diagnostic output. The current network project permits node-to-node traffic
-and is **not** sufficient for this bootstrap phase without changes.
+diagnostic output. The infrastructure project defines a separate maintenance
+NSG on each node NIC in addition to the subnet NSG. Before creating a test VM,
+verify both deployed NSG rule sets, the NIC association and restrictive
+Tailscale grants. After boot, verify effective rules before using the API.
+The NIC NSG intentionally blocks normal cluster traffic; an authenticated,
+per-node transition to normal networking has not yet been implemented.
 
 Use the fresh fingerprint from that specific VM's trusted Azure console or
 boot-diagnostics output. Verify the VM resource ID, its NIC/private IP and the
