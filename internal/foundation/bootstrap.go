@@ -8,6 +8,7 @@ import (
 
 	"github.com/pulumi/pulumi-azure-native-sdk/consumption/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/keyvault/v3"
+	"github.com/pulumi/pulumi-azure-native-sdk/managedidentity/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/resources/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/storage/v3"
 	azure "github.com/pulumi/pulumi-azure-native-sdk/v3"
@@ -15,15 +16,18 @@ import (
 )
 
 type BootstrapArgs struct {
-	Location        string
-	GroupName       string
-	AccountName     string
-	VaultName       string
-	TenantID        string
-	SubscriptionID  string
-	BudgetStartDate string
-	BudgetEUR       float64
-	BudgetEmail     pulumi.StringInput
+	Location           string
+	GroupName          string
+	AccountName        string
+	VaultName          string
+	TenantID           string
+	SubscriptionID     string
+	BudgetStartDate    string
+	BudgetEUR          float64
+	BudgetEmail        pulumi.StringInput
+	GitHubIdentityName string
+	GitHubRepository   string
+	GitHubEnvironment  string
 }
 
 func (a BootstrapArgs) Validate() error {
@@ -38,6 +42,13 @@ func (a BootstrapArgs) Validate() error {
 	start, err := time.Parse("2006-01-02", a.BudgetStartDate)
 	if err != nil || start.Day() != 1 {
 		return fmt.Errorf("budget start date must be the first day of a month in YYYY-MM-DD format")
+	}
+	if a.GitHubIdentityName != "" || a.GitHubRepository != "" || a.GitHubEnvironment != "" {
+		if !identityNamePattern.MatchString(a.GitHubIdentityName) ||
+			!regexp.MustCompile(`^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$`).MatchString(a.GitHubRepository) ||
+			!regexp.MustCompile(`^[a-zA-Z0-9_.-]{1,128}$`).MatchString(a.GitHubEnvironment) {
+			return fmt.Errorf("GitHub federation requires a valid identity name, owner/repository and environment")
+		}
 	}
 	return nil
 }
@@ -127,6 +138,27 @@ func Bootstrap(ctx *pulumi.Context, a BootstrapArgs) error {
 		if err != nil {
 			return err
 		}
+	}
+	if a.GitHubIdentityName != "" {
+		identity, err := managedidentity.NewUserAssignedIdentity(ctx, "github-deploy", &managedidentity.UserAssignedIdentityArgs{
+			Location: rg.Location, ResourceGroupName: rg.Name, ResourceName: pulumi.String(a.GitHubIdentityName),
+		}, pulumi.Protect(true), pulumi.Provider(provider), pulumi.AdditionalSecretOutputs([]string{"systemData"}))
+		if err != nil {
+			return err
+		}
+		_, err = managedidentity.NewFederatedIdentityCredential(ctx, "github-bootstrap", &managedidentity.FederatedIdentityCredentialArgs{
+			ResourceGroupName: rg.Name, ResourceName: identity.Name,
+			FederatedIdentityCredentialResourceName: pulumi.String("github-bootstrap"),
+			Issuer:                                  pulumi.String("https://token.actions.githubusercontent.com"),
+			Subject:                                 pulumi.String("repo:" + a.GitHubRepository + ":environment:" + a.GitHubEnvironment),
+			Audiences:                               pulumi.StringArray{pulumi.String("api://AzureADTokenExchange")},
+		}, pulumi.Protect(true), pulumi.Provider(provider), pulumi.AdditionalSecretOutputs([]string{"systemData"}))
+		if err != nil {
+			return err
+		}
+		ctx.Export("githubIdentityID", identity.ID())
+		ctx.Export("githubClientID", identity.ClientId)
+		ctx.Export("githubPrincipalID", identity.PrincipalId)
 	}
 	ctx.Export("storageAccount", account.Name)
 	ctx.Export("vaultName", vault.Name)

@@ -19,6 +19,8 @@ func main() {
 			AccountName: c.Require("accountName"), VaultName: c.Require("vaultName"), TenantID: c.Require("tenantID"),
 			SubscriptionID: c.Require("subscriptionID"), BudgetStartDate: c.Require("budgetStartDate"),
 			BudgetEUR: c.RequireFloat64("budgetEUR"), BudgetEmail: c.RequireSecret("budgetEmail"),
+			GitHubIdentityName: c.Get("githubIdentityName"), GitHubRepository: c.Get("githubRepository"),
+			GitHubEnvironment: c.Get("githubEnvironment"),
 		})
 	})
 }

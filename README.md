@@ -5,8 +5,10 @@ cluster has one control plane, two workers, Cilium and private Tailscale
 access; Azure Load Balancer provides outbound-only SNAT.
 
 **Status: foundation only.** This repository validates configuration and
-provides Pulumi projects for the state backend and private networking. It does
-not yet provision Talos VMs, a management router, Kubernetes, Tailscale or CD.
+provides Pulumi projects for the state backend, private networking and the
+management router identity. A protected GitHub Actions workflow deploys those
+foundation projects, but has not yet been verified on a runner. It does not yet
+provision Talos VMs, a management router, Kubernetes, Tailscale or applications.
 The [implementation plan and blockers](docs/architecture.md) and expected
 costs must be reviewed before any Azure deployment.
 
@@ -27,7 +29,7 @@ discover your network inventory or Azure quotas.
 
 To deploy **only the foundation to Azure**, first obtain explicit architecture
 and spending approval, complete the manual prerequisites and follow
-[bootstrap](docs/bootstrap.md). Both projects reject operations unless
+[bootstrap](docs/bootstrap.md). All three projects reject operations unless
 `lab:approvedToProvision` is explicitly set. No cluster can be deployed from
 this revision; don't use examples as production-ready configuration.
 

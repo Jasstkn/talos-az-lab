@@ -1,8 +1,7 @@
 # Architecture, validation and implementation plan
 
 Validated against linked documentation on 2026-12-21. This is a staged
-foundation, not a working cluster. No cloud resources or tailnet settings have
-been changed.
+foundation, not a working cluster.
 
 ## Current scope
 
@@ -12,8 +11,10 @@ RBAC-enabled Key Vault with separate keys. The Azure provider and budget
 explicitly use the same subscription and tenant. `infra/infrastructure`
 creates a resource group, VNet, private subnet, NSG, static private NICs and a
 Standard LB with one public egress IP and explicit TCP/UDP outbound SNAT. There
-are no VM resources or inbound LB rules. Both projects default to refusing
-provisioning. They have only been tested with Pulumi mocks, not against Azure.
+are no VM resources or inbound LB rules. `infra/management` creates the
+independently managed router identity, but not a router VM. All projects
+default to refusing provisioning. The bootstrap and network foundations have
+been exercised against Azure; management identity creation is not yet verified.
 
 The node NSG allows traffic among explicitly listed node IPs and TCP 6443 and
 50000 from the planned router IP, then denies other inbound traffic. It does
@@ -52,7 +53,7 @@ routes with actual traffic. The router itself is not implemented.
    service principal, exact identity subject, scopes, routes and grants still
    require administrator setup. Enrollment, direct UDP and DERP fallback
    behind LB SNAT remain untested. The independently deployable management
-   project is not yet implemented.
+   project currently supplies only its managed identity, not a router VM.
 4. **Operator:** [auth-mode API proxy](https://tailscale.com/docs/kubernetes-operator/api-server-access)
    impersonates Tailscale users or tagged node identities; RBAC and grants
    must explicitly authorize each. [Operator WIF](https://tailscale.com/docs/kubernetes-operator/manage-and-configure/workload-identity-federation)
@@ -71,8 +72,9 @@ routes with actual traffic. The router itself is not implemented.
    Talos host DNS forwarding is used. Disable Hubble explicitly. Test Azure
    MTU, DNS, inter-node pod traffic and SNAT exhaustion. The requested
    topology's single control plane is not highly available.
-7. **Budget:** the bootstrap project defines a subscription-wide budget, but
-   it is not deployed. Alerts do not cap spending. Actual costs and
+7. **Budget:** the bootstrap project defines a subscription-wide budget.
+   Verify deployment and notification settings in each environment; alerts
+   do not cap spending. Actual costs and
    subscription-specific pricing remain unvalidated.
 
 ## Ordered plan
