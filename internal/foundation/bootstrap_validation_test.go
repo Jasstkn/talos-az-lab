@@ -23,6 +23,15 @@ func TestBootstrapRejectsInvalidBudgetInputs(t *testing.T) {
 		"partial federation":   func(a *BootstrapArgs) { a.GitHubIdentityName = "github" },
 		"invalid subject": func(a *BootstrapArgs) {
 			a.GitHubIdentityName, a.GitHubRepository, a.GitHubEnvironment = "github", "owner/repo:evil", "bootstrap"
+			a.GitHubOwnerID, a.GitHubRepositoryID = "123", "456"
+		},
+		"missing immutable ID": func(a *BootstrapArgs) {
+			a.GitHubIdentityName, a.GitHubRepository, a.GitHubEnvironment = "github", "owner/repo", "bootstrap"
+			a.GitHubOwnerID = "123"
+		},
+		"invalid immutable ID": func(a *BootstrapArgs) {
+			a.GitHubIdentityName, a.GitHubRepository, a.GitHubEnvironment = "github", "owner/repo", "bootstrap"
+			a.GitHubOwnerID, a.GitHubRepositoryID = "123", "456:other"
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

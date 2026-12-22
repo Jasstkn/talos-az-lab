@@ -9,8 +9,10 @@ config:
   lab:budgetStartDate: "2026-12-01"
   lab:budgetEUR: 130
   # Set lab:budgetEmail with pulumi config set --secret; do not commit it.
-  # Set all three only after approving GitHub OIDC federation:
+  # Set all five only after approving GitHub OIDC federation:
   # lab:githubIdentityName: talos-lab-github
   # lab:githubRepository: owner/repository
+  # lab:githubOwnerID: "123456"
+  # lab:githubRepositoryID: "789012"
   # lab:githubEnvironment: bootstrap
   lab:approvedToProvision: false

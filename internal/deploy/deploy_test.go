@@ -22,6 +22,8 @@ config:
   lab:subscriptionID: sub
   lab:tenantID: tenant
   lab:githubRepository: owner/repo
+  lab:githubOwnerID: "123"
+  lab:githubRepositoryID: "456"
   lab:githubEnvironment: bootstrap
   lab:githubIdentityName: github
   lab:budgetEmail:
@@ -42,7 +44,8 @@ config:
   azure-native:subscriptionId: sub
   azure-native:tenantId: tenant
 `,
-		LabConfig: string(data), Repository: "owner/repo", SubscriptionID: "sub", TenantID: "tenant", VaultName: "vault",
+		LabConfig: string(data), Repository: "owner/repo", RepositoryOwnerID: "123", RepositoryID: "456",
+		SubscriptionID: "sub", TenantID: "tenant", VaultName: "vault",
 	}
 }
 
@@ -56,6 +59,19 @@ func TestDeployRejectsMismatchedScopesBeforeRunning(t *testing.T) {
 	})
 	if err == nil || run {
 		t.Fatal("mismatched federation scope must fail before invoking Pulumi")
+	}
+}
+
+func TestDeployRejectsMismatchedRepositoryIDs(t *testing.T) {
+	for _, mutate := range []func(*Settings){
+		func(s *Settings) { s.RepositoryOwnerID = "999" },
+		func(s *Settings) { s.RepositoryID = "999" },
+	} {
+		s := fixture(t)
+		mutate(&s)
+		if err := s.Validate(); err == nil {
+			t.Fatal("mismatched immutable repository IDs must fail preflight")
+		}
 	}
 }
 

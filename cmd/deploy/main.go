@@ -19,6 +19,8 @@ func main() {
 		ManagementConfig:     os.Getenv("PULUMI_MANAGEMENT_CONFIG"),
 		LabConfig:            os.Getenv("LAB_CONFIG_JSON"),
 		Repository:           os.Getenv("GITHUB_REPOSITORY"),
+		RepositoryOwnerID:    os.Getenv("GITHUB_REPOSITORY_OWNER_ID"),
+		RepositoryID:         os.Getenv("GITHUB_REPOSITORY_ID"),
 		SubscriptionID:       os.Getenv("AZURE_SUBSCRIPTION_ID"),
 		TenantID:             os.Getenv("AZURE_TENANT_ID"),
 		VaultName:            os.Getenv("AZURE_KEY_VAULT_NAME"),

@@ -20,6 +20,7 @@ func main() {
 			SubscriptionID: c.Require("subscriptionID"), BudgetStartDate: c.Require("budgetStartDate"),
 			BudgetEUR: c.RequireFloat64("budgetEUR"), BudgetEmail: c.RequireSecret("budgetEmail"),
 			GitHubIdentityName: c.Get("githubIdentityName"), GitHubRepository: c.Get("githubRepository"),
+			GitHubOwnerID: c.Get("githubOwnerID"), GitHubRepositoryID: c.Get("githubRepositoryID"),
 			GitHubEnvironment: c.Get("githubEnvironment"),
 		})
 	})

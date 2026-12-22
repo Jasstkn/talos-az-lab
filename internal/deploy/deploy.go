@@ -19,6 +19,8 @@ type Settings struct {
 	ManagementConfig     string
 	LabConfig            string
 	Repository           string
+	RepositoryOwnerID    string
+	RepositoryID         string
 	SubscriptionID       string
 	TenantID             string
 	VaultName            string
@@ -26,7 +28,8 @@ type Settings struct {
 
 func (s Settings) Validate() error {
 	if s.BootstrapConfig == "" || s.InfrastructureConfig == "" || s.ManagementConfig == "" || s.LabConfig == "" ||
-		s.Repository == "" || s.SubscriptionID == "" || s.TenantID == "" || s.VaultName == "" {
+		s.Repository == "" || s.RepositoryOwnerID == "" || s.RepositoryID == "" ||
+		s.SubscriptionID == "" || s.TenantID == "" || s.VaultName == "" {
 		return errors.New("all deployment configuration secrets and scope variables must be set")
 	}
 	if _, err := config.Decode(strings.NewReader(s.LabConfig)); err != nil {
@@ -56,6 +59,8 @@ func (s Settings) Validate() error {
 				stack.Config["lab:subscriptionID"] != s.SubscriptionID ||
 				stack.Config["lab:tenantID"] != s.TenantID ||
 				stack.Config["lab:githubRepository"] != s.Repository ||
+				stack.Config["lab:githubOwnerID"] != s.RepositoryOwnerID ||
+				stack.Config["lab:githubRepositoryID"] != s.RepositoryID ||
 				stack.Config["lab:githubEnvironment"] != "bootstrap" {
 				return errors.New("bootstrap stack secrets or GitHub federation scope are invalid")
 			}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/pulumi/pulumi-azure-native-sdk/consumption/v3"
@@ -27,6 +28,8 @@ type BootstrapArgs struct {
 	BudgetEmail        pulumi.StringInput
 	GitHubIdentityName string
 	GitHubRepository   string
+	GitHubOwnerID      string
+	GitHubRepositoryID string
 	GitHubEnvironment  string
 }
 
@@ -43,11 +46,14 @@ func (a BootstrapArgs) Validate() error {
 	if err != nil || start.Day() != 1 {
 		return fmt.Errorf("budget start date must be the first day of a month in YYYY-MM-DD format")
 	}
-	if a.GitHubIdentityName != "" || a.GitHubRepository != "" || a.GitHubEnvironment != "" {
+	if a.GitHubIdentityName != "" || a.GitHubRepository != "" || a.GitHubOwnerID != "" ||
+		a.GitHubRepositoryID != "" || a.GitHubEnvironment != "" {
 		if !identityNamePattern.MatchString(a.GitHubIdentityName) ||
 			!regexp.MustCompile(`^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$`).MatchString(a.GitHubRepository) ||
+			!regexp.MustCompile(`^[1-9][0-9]*$`).MatchString(a.GitHubOwnerID) ||
+			!regexp.MustCompile(`^[1-9][0-9]*$`).MatchString(a.GitHubRepositoryID) ||
 			!regexp.MustCompile(`^[a-zA-Z0-9_.-]{1,128}$`).MatchString(a.GitHubEnvironment) {
-			return fmt.Errorf("GitHub federation requires a valid identity name, owner/repository and environment")
+			return fmt.Errorf("GitHub federation requires a valid identity name, owner/repository, immutable IDs and environment")
 		}
 	}
 	return nil
@@ -140,6 +146,9 @@ func Bootstrap(ctx *pulumi.Context, a BootstrapArgs) error {
 		}
 	}
 	if a.GitHubIdentityName != "" {
+		owner, repository, _ := strings.Cut(a.GitHubRepository, "/")
+		subject := fmt.Sprintf("repo:%s@%s/%s@%s:environment:%s",
+			owner, a.GitHubOwnerID, repository, a.GitHubRepositoryID, a.GitHubEnvironment)
 		identity, err := managedidentity.NewUserAssignedIdentity(ctx, "github-deploy", &managedidentity.UserAssignedIdentityArgs{
 			Location: rg.Location, ResourceGroupName: rg.Name, ResourceName: pulumi.String(a.GitHubIdentityName),
 		}, pulumi.Protect(true), pulumi.Provider(provider), pulumi.AdditionalSecretOutputs([]string{"systemData"}))
@@ -150,7 +159,7 @@ func Bootstrap(ctx *pulumi.Context, a BootstrapArgs) error {
 			ResourceGroupName: rg.Name, ResourceName: identity.Name,
 			FederatedIdentityCredentialResourceName: pulumi.String("github-bootstrap"),
 			Issuer:                                  pulumi.String("https://token.actions.githubusercontent.com"),
-			Subject:                                 pulumi.String("repo:" + a.GitHubRepository + ":environment:" + a.GitHubEnvironment),
+			Subject:                                 pulumi.String(subject),
 			Audiences:                               pulumi.StringArray{pulumi.String("api://AzureADTokenExchange")},
 		}, pulumi.Protect(true), pulumi.Provider(provider), pulumi.AdditionalSecretOutputs([]string{"systemData"}))
 		if err != nil {
