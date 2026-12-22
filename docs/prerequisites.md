@@ -60,6 +60,10 @@ deploy Azure resources or alter the tailnet before approval.
   identity's object ID as subject. Tailscale >=1.106.0 supports Azure
   automatic token discovery. A human must approve advertised routes unless
   carefully scoped auto-approval is configured.
+- The optional router also needs a stable Ed25519 provisioning public key in
+  the protected `AZURE_ROUTER_PROVISIONING_PUBLIC_KEY` environment variable.
+  Azure requires this even though cloud-init disables SSH; generate it without
+  retaining the corresponding private key or using a personal login key.
 - The operator has its own identity requirements, separate from CI/router.
   Kubernetes-service-account federation requires public OIDC discovery; do not
   expose the private API to achieve it. A tightly scoped, rotated Tailscale

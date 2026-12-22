@@ -1,6 +1,8 @@
 package foundation
 
 import (
+	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/base64"
 	"os/exec"
 	"strings"
@@ -8,6 +10,7 @@ import (
 
 	"github.com/Jasstkn/talos-az-lab/internal/config"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"golang.org/x/crypto/ssh"
 	"gopkg.in/yaml.v3"
 )
 
@@ -52,10 +55,19 @@ func routerFixture(t *testing.T) (ManagementIdentityArgs, RouterArgs) {
 		t.Fatal(err)
 	}
 	sub := "11111111-1111-1111-1111-111111111111"
+	public, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := ssh.NewPublicKey(public)
+	if err != nil {
+		t.Fatal(err)
+	}
 	base := "/subscriptions/" + sub + "/resourceGroups/" + lab.Name + "/providers/Microsoft.Network/"
 	return ManagementIdentityArgs{Location: lab.Location, ResourceGroup: lab.Name, IdentityName: "lab-router"}, RouterArgs{
 		Lab: lab, SubscriptionID: sub, SubnetID: base + "virtualNetworks/lab/subnets/nodes",
 		BackendPoolID:     base + "loadBalancers/egress/backendAddressPools/nodes",
+		ProvisioningKey:   strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key))),
 		TailscaleClientID: "test-client-identifier-12345", TailscaleAudience: "22222222-2222-2222-2222-222222222222",
 	}
 }
@@ -86,6 +98,11 @@ func TestRouterIsPrivateAndUsesManagedIdentity(t *testing.T) {
 		vm["identity"].ObjectValue()["type"].StringValue() != "UserAssigned" {
 		t.Fatal("router must use a managed identity without password authentication")
 	}
+	publicKeys := osProfile["linuxConfiguration"].ObjectValue()["ssh"].ObjectValue()["publicKeys"].ArrayValue()
+	if len(publicKeys) != 1 || publicKeys[0].ObjectValue()["keyData"].StringValue() != router.ProvisioningKey ||
+		publicKeys[0].ObjectValue()["path"].StringValue() != "/home/laboperator/.ssh/authorized_keys" {
+		t.Fatal("Azure provisioning must use the configured public key")
+	}
 	cloud, err := base64.StdEncoding.DecodeString(osProfile["customData"].StringValue())
 	if err != nil {
 		t.Fatal(err)
@@ -102,7 +119,7 @@ func TestRouterIsPrivateAndUsesManagedIdentity(t *testing.T) {
 	if err := shell.Run(); err != nil {
 		t.Fatalf("router setup shell syntax: %v", err)
 	}
-	for _, expected := range []string{"--ssh=false", "--snat-subnet-routes=true", "--advertise-routes=" + router.Lab.ControlPlaneIP + "/32",
+	for _, expected := range []string{"systemctl mask", "--ssh=false", "--snat-subnet-routes=true", "--advertise-routes=" + router.Lab.ControlPlaneIP + "/32",
 		"tailscale=1.106.6", router.TailscaleClientID, router.TailscaleAudience} {
 		if !strings.Contains(text, expected) {
 			t.Errorf("router cloud-init missing %q", expected)
@@ -118,6 +135,10 @@ func TestRouterRejectsInvalidInputs(t *testing.T) {
 	for _, mutate := range []func(*RouterArgs){
 		func(r *RouterArgs) { r.TailscaleClientID = "bad;command" },
 		func(r *RouterArgs) { r.TailscaleAudience = "not-a-uuid" },
+		func(r *RouterArgs) { r.ProvisioningKey = "invalid-key" },
+		func(r *RouterArgs) { r.ProvisioningKey = "" },
+		func(r *RouterArgs) { r.ProvisioningKey += " comment" },
+		func(r *RouterArgs) { r.ProvisioningKey += "\n" + r.ProvisioningKey },
 		func(r *RouterArgs) { r.VMSize = "bad-size" },
 		func(r *RouterArgs) { r.SubnetID = strings.Replace(r.SubnetID, r.SubscriptionID, "another", 1) },
 		func(r *RouterArgs) { r.BackendPoolID += "/extra" },

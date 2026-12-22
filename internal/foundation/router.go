@@ -1,6 +1,7 @@
 package foundation
 
 import (
+	"bytes"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"github.com/pulumi/pulumi-azure-native-sdk/managedidentity/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/network/v3"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"golang.org/x/crypto/ssh"
 )
 
 type RouterArgs struct {
@@ -20,6 +22,7 @@ type RouterArgs struct {
 	SubnetID          string
 	BackendPoolID     string
 	VMSize            string
+	ProvisioningKey   string
 	TailscaleClientID string
 	TailscaleAudience string
 }
@@ -45,6 +48,12 @@ func (a RouterArgs) Validate(identity ManagementIdentityArgs) error {
 		!vmSizePattern.MatchString(a.vmSize()) ||
 		!tailscaleIDPattern.MatchString(a.TailscaleClientID) {
 		return errors.New("router requires matching Azure scope and valid Tailscale federation identifiers")
+	}
+	key, _, options, rest, err := ssh.ParseAuthorizedKey([]byte(a.ProvisioningKey))
+	if err != nil || len(options) != 0 || len(bytes.TrimSpace(rest)) != 0 ||
+		key.Type() != ssh.KeyAlgoED25519 ||
+		!bytes.Equal(bytes.TrimSpace([]byte(a.ProvisioningKey)), bytes.TrimSpace(ssh.MarshalAuthorizedKey(key))) {
+		return errors.New("router requires a single canonical Ed25519 provisioning public key")
 	}
 	base := fmt.Sprintf("/subscriptions/%s/resourceGroups/%s/providers/Microsoft.Network/",
 		a.SubscriptionID, a.Lab.Name)
@@ -147,6 +156,9 @@ func createRouter(ctx *pulumi.Context, identityArgs ManagementIdentityArgs, a Ro
 			ComputerName: pulumi.String("talos-router"), AdminUsername: pulumi.String("laboperator"), CustomData: customData,
 			LinuxConfiguration: &compute.LinuxConfigurationArgs{
 				DisablePasswordAuthentication: pulumi.Bool(true), ProvisionVMAgent: pulumi.Bool(true),
+				Ssh: &compute.SshConfigurationArgs{PublicKeys: compute.SshPublicKeyTypeArray{
+					&compute.SshPublicKeyTypeArgs{KeyData: pulumi.String(a.ProvisioningKey), Path: pulumi.String("/home/laboperator/.ssh/authorized_keys")},
+				}},
 			},
 		},
 		StorageProfile: &compute.StorageProfileArgs{

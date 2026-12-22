@@ -16,18 +16,19 @@ import (
 )
 
 type Settings struct {
-	BootstrapConfig      string
-	InfrastructureConfig string
-	ManagementConfig     string
-	LabConfig            string
-	Repository           string
-	RepositoryOwnerID    string
-	RepositoryID         string
-	SubscriptionID       string
-	TenantID             string
-	VaultName            string
-	TailscaleClientID    string
-	TailscaleAudience    string
+	BootstrapConfig       string
+	InfrastructureConfig  string
+	ManagementConfig      string
+	LabConfig             string
+	Repository            string
+	RepositoryOwnerID     string
+	RepositoryID          string
+	SubscriptionID        string
+	TenantID              string
+	VaultName             string
+	TailscaleClientID     string
+	TailscaleAudience     string
+	RouterProvisioningKey string
 }
 
 type stackConfig struct {
@@ -97,6 +98,7 @@ func (s Settings) Validate() error {
 					SubnetID:          base + "virtualNetworks/placeholder/subnets/placeholder",
 					BackendPoolID:     base + "loadBalancers/placeholder/backendAddressPools/placeholder",
 					VMSize:            vmSize,
+					ProvisioningKey:   s.RouterProvisioningKey,
 					TailscaleClientID: s.TailscaleClientID, TailscaleAudience: s.TailscaleAudience,
 				}
 				identity := foundation.ManagementIdentityArgs{
@@ -203,7 +205,7 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 			identity := foundation.ManagementIdentityArgs{Location: network.Location, ResourceGroup: network.ResourceGroup}
 			router := foundation.RouterArgs{Lab: lab, SubscriptionID: s.SubscriptionID,
 				SubnetID: network.SubnetID, BackendPoolID: network.BackendPoolID,
-				TailscaleClientID: s.TailscaleClientID, TailscaleAudience: s.TailscaleAudience}
+				TailscaleClientID: s.TailscaleClientID, TailscaleAudience: s.TailscaleAudience, ProvisioningKey: s.RouterProvisioningKey}
 			router.VMSize, _ = management.Config["lab:routerVMSize"].(string)
 			if err := router.Validate(identity); err != nil {
 				return fmt.Errorf("invalid infrastructure outputs for router: %w", err)

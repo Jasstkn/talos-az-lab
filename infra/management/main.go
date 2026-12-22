@@ -31,6 +31,7 @@ func main() {
 			Lab: lab, SubscriptionID: config.New(ctx, "azure-native").Require("subscriptionId"),
 			SubnetID: c.Require("subnetID"), BackendPoolID: c.Require("backendPoolID"),
 			VMSize:            c.Get("routerVMSize"),
+			ProvisioningKey:   os.Getenv("AZURE_ROUTER_PROVISIONING_PUBLIC_KEY"),
 			TailscaleClientID: os.Getenv("TAILSCALE_ROUTER_CLIENT_ID"),
 			TailscaleAudience: os.Getenv("TAILSCALE_ROUTER_AUDIENCE"),
 		})
