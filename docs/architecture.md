@@ -18,11 +18,17 @@ The foundation and optional router VM have been deployed through GitHub
 Actions; the router has enrolled in Tailscale. Node routing remains untested.
 
 The node NSG allows traffic among explicitly listed node IPs and TCP 6443 and
-50000 from the planned router IP, then denies other inbound traffic. It does
-not protect against a principal able to attach a NIC with that IP or modify
-the NSG. The future router must SNAT forwarded tailnet traffic or the NSG must
-be redesigned to admit only authorized tailnet ranges; verify this and return
-routes with actual traffic before bootstrapping Talos.
+50000 from the router IP, then denies other inbound traffic. The infrastructure
+project also defines a maintenance NSG on every node NIC: it permits inbound
+TCP 50000 only from the router and denies all other inbound traffic. Verify
+the deployed NIC association, both NSG rule sets and restrictive Tailscale
+grants before booting a node; verify effective rules after boot, before using
+its API. It prevents normal cluster
+operation until a separately verified transition to authenticated networking
+is implemented; simply reaching a node is not sufficient to remove it.
+Neither NSG protects against a principal able to modify the network or attach
+a NIC with a trusted IP. Router SNAT also makes all permitted tailnet clients
+appear as the router, so restrictive Tailscale grants are essential.
 
 ## Findings and blockers
 

@@ -51,6 +51,26 @@ func Network(ctx *pulumi.Context, c config.Lab) error {
 	if err != nil {
 		return err
 	}
+	maintenanceNSG, err := network.NewNetworkSecurityGroup(ctx, "talos-maintenance", &network.NetworkSecurityGroupArgs{
+		ResourceGroupName: rg.Name, Location: rg.Location,
+		SecurityRules: network.SecurityRuleTypeArray{
+			&network.SecurityRuleTypeArgs{
+				Name: pulumi.String("router-maintenance"), Priority: pulumi.Int(100),
+				Direction: pulumi.String("Inbound"), Access: pulumi.String("Allow"), Protocol: pulumi.String("Tcp"),
+				SourceAddressPrefix: pulumi.String(c.ManagementIP + "/32"), DestinationAddressPrefixes: prefixes,
+				SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("50000"),
+			},
+			&network.SecurityRuleTypeArgs{
+				Name: pulumi.String("deny-other-inbound"), Priority: pulumi.Int(4000),
+				Direction: pulumi.String("Inbound"), Access: pulumi.String("Deny"), Protocol: pulumi.String("*"),
+				SourceAddressPrefix: pulumi.String("*"), DestinationAddressPrefix: pulumi.String("*"),
+				SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("*"),
+			},
+		},
+	})
+	if err != nil {
+		return err
+	}
 	vnet, err := network.NewVirtualNetwork(ctx, "cluster", &network.VirtualNetworkArgs{
 		ResourceGroupName: rg.Name, Location: rg.Location,
 		AddressSpace: &network.AddressSpaceArgs{AddressPrefixes: pulumi.StringArray{pulumi.String(c.VNetCIDR)}},
@@ -105,6 +125,7 @@ func Network(ctx *pulumi.Context, c config.Lab) error {
 		}
 		nic, err := network.NewNetworkInterface(ctx, name, &network.NetworkInterfaceArgs{
 			ResourceGroupName: rg.Name, Location: rg.Location, EnableIPForwarding: pulumi.Bool(false),
+			NetworkSecurityGroup: &network.NetworkSecurityGroupTypeArgs{Id: maintenanceNSG.ID()},
 			IpConfigurations: network.NetworkInterfaceIPConfigurationArray{&network.NetworkInterfaceIPConfigurationArgs{
 				Name: pulumi.String("primary"), Primary: pulumi.Bool(true),
 				PrivateIPAllocationMethod: pulumi.String("Static"), PrivateIPAddress: pulumi.String(ip),
