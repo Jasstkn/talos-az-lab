@@ -109,9 +109,13 @@ runner authentication and access must be verified before relying on it.
 An administrator must first create and protect the `bootstrap` environment and
 configure the repository's main-branch protections. Bootstrap the deployment
 identity once with an exact OIDC subject
-`repo:<owner>/<repository>:environment:bootstrap`, issuer
+`repo:<owner>@<owner-id>/<repository>@<repository-id>:environment:bootstrap`,
+issuer
 `https://token.actions.githubusercontent.com` and audience
-`api://AzureADTokenExchange`. The identity needs management-plane access to
+`api://AzureADTokenExchange`. This requires GitHub's immutable subject format;
+repositories using the older format must opt in before using this setup. Set
+the exact owner and repository IDs in the bootstrap stack configuration. The
+identity needs management-plane access to
 the state and lab resource groups and the subscription budget, Blob Data
 Contributor on the three project containers, and Key Vault Crypto User on
 the infrastructure and management keys. The currently configured identity
