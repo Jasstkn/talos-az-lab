@@ -210,6 +210,8 @@ func TestDeployRejectsInvalidTalosBootstrapFlag(t *testing.T) {
 	for _, line := range []string{
 		"  lab:bootstrapCluster: invalid\n",
 		"  lab:enableTalosNodes: \"false\"\n  lab:bootstrapCluster: \"true\"\n",
+		"  lab:enableTalosNodes: \"false\"\n  lab:bootstrapMode: azure\n",
+		"  lab:bootstrapMode: invalid\n",
 	} {
 		s := talosSettings(t)
 		if strings.Contains(line, "enableTalosNodes") {
@@ -219,6 +221,100 @@ func TestDeployRejectsInvalidTalosBootstrapFlag(t *testing.T) {
 		if err := s.Validate(); err == nil {
 			t.Fatal("invalid or node-disabled bootstrap must fail preflight")
 		}
+	}
+}
+
+func TestAzureBootstrapStackGuard(t *testing.T) {
+	for _, tc := range []struct {
+		name, output string
+		valid        bool
+	}{
+		{"fresh", `{"project":"talos-az-lab-talos","resources":[]}`, true},
+		{"completed", `{"project":"talos-az-lab-talos","resources":[{"name":"controlplane-0","type":"azure-native:compute:VirtualMachine"},{"name":"etcd-bootstrap-azure","type":"azure-native:resources:Deployment"}]}`, true},
+		{"existing vm", `{"project":"talos-az-lab-talos","resources":[{"name":"controlplane-0","type":"azure-native:compute:VirtualMachine"}]}`, false},
+		{"legacy bootstrap", `{"project":"talos-az-lab-talos","resources":[{"name":"etcd-bootstrap","type":"talos:index/machineBootstrap:MachineBootstrap"}]}`, false},
+		{"legacy and new", `{"project":"talos-az-lab-talos","resources":[{"name":"etcd-bootstrap","type":"talos:index/machineBootstrap:MachineBootstrap"},{"name":"etcd-bootstrap-azure","type":"azure-native:resources:Deployment"}]}`, false},
+		{"missing resources", `{"project":"talos-az-lab-talos"}`, false},
+		{"incomplete resource", `{"project":"talos-az-lab-talos","resources":[{}]}`, false},
+		{"wrong project", `{"project":"other","resources":[]}`, false},
+		{"invalid", `invalid`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := validateAzureBootstrapStack(tc.output)
+			if (err == nil) != tc.valid {
+				t.Fatalf("guard accepted=%v, error=%v", err == nil, err)
+			}
+		})
+	}
+}
+
+func azureTalosSettings(t *testing.T) Settings {
+	t.Helper()
+	s := talosSettings(t)
+	s.LabConfig = strings.Replace(s.LabConfig, `"nodeCIDR": "10.10.1.0/24",`, `"nodeCIDR": "10.10.1.0/24", "bootstrapSubnetCIDR": "10.10.2.0/24",`, 1)
+	s.TalosConfig += `  lab:bootstrapCluster: "true"
+  lab:bootstrapMode: azure
+  lab:bootstrapSubnetID: /subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/virtualNetworks/vnet/subnets/bootstrap
+  lab:bootstrapIdentityID: /subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.ManagedIdentity/userAssignedIdentities/talos-az-lab-bootstrap
+  lab:bootstrapScriptStorageAccount: ` + foundation.BootstrapStorageName("s", s.SubscriptionID, "talos-az-lab") + `
+  lab:bootstrapMarkerStorageAccount: ` + foundation.BootstrapStorageName("m", s.SubscriptionID, "talos-az-lab") + `
+  lab:bootstrapMarkerContainer: bootstrap-markers
+`
+	return s
+}
+
+func TestDeployRejectsExistingClusterBeforeProvisioningAzureBootstrap(t *testing.T) {
+	s := azureTalosSettings(t)
+	var calls []string
+	err := Deploy(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
+		calls = append(calls, filepath.Base(dir)+":"+strings.Join(args, " "))
+		if len(args) > 1 && args[0] == "stack" && args[1] == "--output" {
+			return `{"project":"talos-az-lab-talos","resources":[{"name":"etcd-bootstrap","type":"talos:index/machineBootstrap:MachineBootstrap"}]}`, nil
+		}
+		return "", nil
+	}, nil)
+	if err == nil || !strings.Contains(err.Error(), "existing Talos bootstrap resource") {
+		t.Fatalf("expected existing cluster to be rejected, got %v", err)
+	}
+	for _, call := range calls {
+		if strings.Contains(call, ":up") || strings.Contains(call, ":preview") {
+			t.Fatal("existing cluster must be rejected before any project provisioning")
+		}
+	}
+}
+
+func TestDeployRunsAzureBootstrapWithVerifiedInfrastructure(t *testing.T) {
+	s := azureTalosSettings(t)
+	subnetID := "/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/virtualNetworks/vnet/subnets/bootstrap"
+	identityID := "/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.ManagedIdentity/userAssignedIdentities/talos-az-lab-bootstrap"
+	imageAccount := foundation.TalosImageStorageName("sub", "talos-az-lab")
+	outputs := `{"resourceGroup":"talos-az-lab","location":"swedencentral",` +
+		`"controlplane-0NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/controlplane-0",` +
+		`"worker-01NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/worker-01",` +
+		`"worker-02NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/worker-02",` +
+		`"imageStorageAccountName":"` + imageAccount + `",` +
+		`"bootstrapSubnetID":"` + subnetID + `","bootstrapIdentityID":"` + identityID + `",` +
+		`"bootstrapScriptStorageAccount":"` + foundation.BootstrapStorageName("s", "sub", "talos-az-lab") + `",` +
+		`"bootstrapMarkerStorageAccount":"` + foundation.BootstrapStorageName("m", "sub", "talos-az-lab") + `"}`
+	var calls []string
+	err := Deploy(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
+		calls = append(calls, filepath.Base(dir)+":"+strings.Join(args, " "))
+		if filepath.Base(dir) == "talos" && len(args) > 1 && args[0] == "stack" && args[1] == "--output" {
+			return `{"project":"talos-az-lab-talos","resources":[]}`, nil
+		}
+		if filepath.Base(dir) == "infrastructure" && len(args) > 1 && args[0] == "stack" && args[1] == "output" {
+			return outputs, nil
+		}
+		return "", nil
+	}, nil, func(_ context.Context, account, version string) (string, error) {
+		return "https://" + account + ".blob.core.windows.net/talos-images/" + foundation.TalosImageBlobName(version), nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(calls[0], "talos:login ") ||
+		!strings.Contains(strings.Join(calls, "\n"), "talos:up --stack dev") {
+		t.Fatal("fresh-stack guard must run before provisioning and the Talos stack must be applied")
 	}
 }
 

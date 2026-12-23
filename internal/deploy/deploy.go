@@ -134,6 +134,13 @@ func (s Settings) Validate() error {
 		if enabled != "true" && enabled != "false" {
 			return errors.New("Talos node flag must be true or false")
 		}
+		mode := stringConfig(talos.Config, "lab:bootstrapMode")
+		if mode != "" && mode != "provider" && mode != "azure" {
+			return errors.New("Talos bootstrap mode must be provider or azure")
+		}
+		if mode == "azure" && (enabled != "true" || fmt.Sprint(talos.Config["lab:bootstrapCluster"]) != "true") {
+			return errors.New("Azure bootstrap requires enabled Talos nodes and bootstrap")
+		}
 		if bootstrap, ok := talos.Config["lab:bootstrapCluster"]; ok {
 			value := fmt.Sprint(bootstrap)
 			if value != "true" && value != "false" {
@@ -162,7 +169,16 @@ func (s Settings) Validate() error {
 					"/subscriptions/" + s.SubscriptionID + "/resourceGroups/" + parsedLab.Name + "/providers/Microsoft.Network/networkInterfaces/worker-01",
 					"/subscriptions/" + s.SubscriptionID + "/resourceGroups/" + parsedLab.Name + "/providers/Microsoft.Network/networkInterfaces/worker-02",
 				},
-				Enabled: true,
+				Enabled:       true,
+				Bootstrap:     fmt.Sprint(talos.Config["lab:bootstrapCluster"]) == "true",
+				BootstrapMode: stringConfig(talos.Config, "lab:bootstrapMode"),
+				AzureBootstrap: foundation.AzureBootstrapArgs{
+					SubnetID:             stringConfig(talos.Config, "lab:bootstrapSubnetID"),
+					IdentityID:           stringConfig(talos.Config, "lab:bootstrapIdentityID"),
+					ScriptStorageAccount: stringConfig(talos.Config, "lab:bootstrapScriptStorageAccount"),
+					MarkerStorageAccount: stringConfig(talos.Config, "lab:bootstrapMarkerStorageAccount"),
+					Container:            stringConfig(talos.Config, "lab:bootstrapMarkerContainer"),
+				},
 			}
 			if err := args.Validate(); err != nil {
 				return fmt.Errorf("invalid Talos provisioning configuration: %w", err)
@@ -170,6 +186,11 @@ func (s Settings) Validate() error {
 		}
 	}
 	return nil
+}
+
+func stringConfig(values map[string]any, key string) string {
+	value, _ := values[key].(string)
+	return value
 }
 
 type Runner func(context.Context, string, ...string) (string, error)
@@ -180,7 +201,7 @@ func Pulumi(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "pulumi", args...)
 	cmd.Dir = dir
 	cmd.Stderr = os.Stderr
-	if len(args) > 1 && args[0] == "stack" && args[1] == "output" {
+	if len(args) > 1 && args[0] == "stack" && (args[1] == "output" || args[1] == "--output") {
 		output, err := cmd.Output()
 		return string(output), err
 	}
@@ -240,6 +261,30 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 			return fmt.Errorf("close deployment configuration %s: %w", file.path, closeErr)
 		}
 	}
+	if s.TalosConfig != "" {
+		var talosConfig stackConfig
+		if err := yaml.Unmarshal([]byte(s.TalosConfig), &talosConfig); err != nil {
+			return fmt.Errorf("decode Talos stack configuration: %w", err)
+		}
+		if stringConfig(talosConfig.Config, "lab:bootstrapMode") == "azure" {
+			dir := filepath.Join(root, "infra", "talos")
+			for _, args := range [][]string{
+				{"login", "azblob://talos", "--non-interactive"},
+				{"stack", "select", "dev", "--non-interactive"},
+			} {
+				if _, err := run(ctx, dir, args...); err != nil {
+					return fmt.Errorf("inspect Talos stack before Azure bootstrap: %w", err)
+				}
+			}
+			output, err := run(ctx, dir, "stack", "--output", "json", "--stack", "dev", "--non-interactive")
+			if err != nil {
+				return fmt.Errorf("inspect Talos stack before Azure bootstrap: %w", err)
+			}
+			if err := validateAzureBootstrapStack(output); err != nil {
+				return err
+			}
+		}
+	}
 	var subnetID, backendPoolID, controlplaneNIC, worker1NIC, worker2NIC string
 	projects := []string{"bootstrap", "infrastructure", "management"}
 	if s.TalosConfig != "" {
@@ -293,14 +338,18 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 				return fmt.Errorf("infrastructure stack output failed: %w", err)
 			}
 			var network struct {
-				SubnetID         string `json:"subnetID"`
-				BackendPoolID    string `json:"backendPoolID"`
-				ResourceGroup    string `json:"resourceGroup"`
-				Location         string `json:"location"`
-				Controlplane0NIC string `json:"controlplane-0NIC"`
-				Worker01NIC      string `json:"worker-01NIC"`
-				Worker02NIC      string `json:"worker-02NIC"`
-				ImageStorageName string `json:"imageStorageAccountName"`
+				SubnetID                      string `json:"subnetID"`
+				BackendPoolID                 string `json:"backendPoolID"`
+				ResourceGroup                 string `json:"resourceGroup"`
+				Location                      string `json:"location"`
+				Controlplane0NIC              string `json:"controlplane-0NIC"`
+				Worker01NIC                   string `json:"worker-01NIC"`
+				Worker02NIC                   string `json:"worker-02NIC"`
+				ImageStorageName              string `json:"imageStorageAccountName"`
+				BootstrapSubnetID             string `json:"bootstrapSubnetID"`
+				BootstrapIdentityID           string `json:"bootstrapIdentityID"`
+				BootstrapScriptStorageAccount string `json:"bootstrapScriptStorageAccount"`
+				BootstrapMarkerStorageAccount string `json:"bootstrapMarkerStorageAccount"`
 			}
 			if err := json.Unmarshal([]byte(output), &network); err != nil {
 				return errors.New("infrastructure stack returned invalid network outputs")
@@ -323,6 +372,19 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 			if talosEnabled && (controlplaneNIC == "" || worker1NIC == "" || worker2NIC == "") {
 				return errors.New("infrastructure stack returned incomplete node NIC outputs")
 			}
+			if s.TalosConfig != "" {
+				var talosConfig stackConfig
+				if err := yaml.Unmarshal([]byte(s.TalosConfig), &talosConfig); err != nil {
+					return fmt.Errorf("decode Talos stack configuration: %w", err)
+				}
+				if stringConfig(talosConfig.Config, "lab:bootstrapMode") == "azure" &&
+					(network.BootstrapSubnetID != stringConfig(talosConfig.Config, "lab:bootstrapSubnetID") ||
+						network.BootstrapIdentityID != stringConfig(talosConfig.Config, "lab:bootstrapIdentityID") ||
+						network.BootstrapScriptStorageAccount != stringConfig(talosConfig.Config, "lab:bootstrapScriptStorageAccount") ||
+						network.BootstrapMarkerStorageAccount != stringConfig(talosConfig.Config, "lab:bootstrapMarkerStorageAccount")) {
+					return errors.New("Azure bootstrap configuration does not match infrastructure outputs")
+				}
+			}
 		}
 		if project == "management" && routerEnabled {
 			output, err := run(ctx, dir, "stack", "output", "routerVMID", "--stack", "dev", "--json", "--non-interactive")
@@ -338,6 +400,43 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 				return fmt.Errorf("router readiness check failed: %w", err)
 			}
 		}
+	}
+	return nil
+}
+
+func validateAzureBootstrapStack(output string) error {
+	var stack struct {
+		Project   string          `json:"project"`
+		Resources json.RawMessage `json:"resources"`
+	}
+	if err := json.Unmarshal([]byte(output), &stack); err != nil ||
+		stack.Project != "talos-az-lab-talos" || len(stack.Resources) == 0 {
+		return errors.New("cannot verify Talos stack before Azure bootstrap")
+	}
+	var resources []struct {
+		Type string `json:"type"`
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal(stack.Resources, &resources); err != nil {
+		return errors.New("cannot verify Talos stack resources before Azure bootstrap")
+	}
+	hasVM, hasAzureBootstrap := false, false
+	for _, resource := range resources {
+		if resource.Type == "" || resource.Name == "" {
+			return errors.New("cannot verify incomplete Talos stack resources before Azure bootstrap")
+		}
+		if resource.Type == "talos:index/machineBootstrap:MachineBootstrap" {
+			return errors.New("Azure bootstrap cannot be enabled on a stack with an existing Talos bootstrap resource")
+		}
+		if resource.Type == "azure-native:compute:VirtualMachine" {
+			hasVM = true
+		}
+		if resource.Type == "azure-native:resources:Deployment" && resource.Name == "etcd-bootstrap-azure" {
+			hasAzureBootstrap = true
+		}
+	}
+	if hasVM && !hasAzureBootstrap {
+		return errors.New("Azure bootstrap requires a fresh Talos stack; existing VMs require operator recovery")
 	}
 	return nil
 }

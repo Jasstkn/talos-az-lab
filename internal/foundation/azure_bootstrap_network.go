@@ -1,0 +1,123 @@
+package foundation
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
+
+	"github.com/Jasstkn/talos-az-lab/internal/config"
+	"github.com/pulumi/pulumi-azure-native-sdk/managedidentity/v3"
+	"github.com/pulumi/pulumi-azure-native-sdk/network/v3"
+	"github.com/pulumi/pulumi-azure-native-sdk/resources/v3"
+	"github.com/pulumi/pulumi-azure-native-sdk/storage/v3"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+func BootstrapStorageName(kind, subscriptionID, resourceGroup string) string {
+	sum := sha256.Sum256([]byte("talos-bootstrap/" + kind + "/" +
+		strings.ToLower(subscriptionID) + "/" + strings.ToLower(resourceGroup)))
+	return "talosb" + kind + hex.EncodeToString(sum[:6])
+}
+
+func createBootstrapInfrastructure(ctx *pulumi.Context, c config.Lab, subscriptionID string,
+	rg *resources.ResourceGroup, vnet *network.VirtualNetwork,
+) (*network.Subnet, error) {
+	publicIP, err := network.NewPublicIPAddress(ctx, "bootstrap-egress", &network.PublicIPAddressArgs{
+		ResourceGroupName: rg.Name, Location: rg.Location,
+		Sku:                      &network.PublicIPAddressSkuArgs{Name: pulumi.String("Standard")},
+		PublicIPAllocationMethod: pulumi.String("Static"), PublicIPAddressVersion: pulumi.String("IPv4"),
+	})
+	if err != nil {
+		return nil, err
+	}
+	nat, err := network.NewNatGateway(ctx, "bootstrap-egress", &network.NatGatewayArgs{
+		ResourceGroupName: rg.Name, Location: rg.Location, Sku: &network.NatGatewaySkuArgs{Name: pulumi.String("Standard")},
+		PublicIpAddresses: network.SubResourceArray{&network.SubResourceArgs{Id: publicIP.ID()}},
+	})
+	if err != nil {
+		return nil, err
+	}
+	nsg, err := network.NewNetworkSecurityGroup(ctx, "bootstrap", &network.NetworkSecurityGroupArgs{
+		ResourceGroupName: rg.Name, Location: rg.Location,
+		SecurityRules: network.SecurityRuleTypeArray{&network.SecurityRuleTypeArgs{
+			Name: pulumi.String("deny-inbound"), Priority: pulumi.Int(100),
+			Direction: pulumi.String("Inbound"), Access: pulumi.String("Deny"), Protocol: pulumi.String("*"),
+			SourceAddressPrefix: pulumi.String("*"), DestinationAddressPrefix: pulumi.String("*"),
+			SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("*"),
+		}},
+	})
+	if err != nil {
+		return nil, err
+	}
+	subnet, err := network.NewSubnet(ctx, "bootstrap", &network.SubnetArgs{
+		ResourceGroupName: rg.Name, VirtualNetworkName: vnet.Name,
+		SubnetName: pulumi.String("bootstrap"), AddressPrefix: pulumi.String(c.BootstrapSubnetCIDR),
+		DefaultOutboundAccess: pulumi.Bool(false), NatGateway: &network.SubResourceArgs{Id: nat.ID()},
+		NetworkSecurityGroup: &network.NetworkSecurityGroupTypeArgs{Id: nsg.ID()},
+		Delegations: network.DelegationArray{&network.DelegationArgs{
+			Name: pulumi.String("container-instances"), ServiceName: pulumi.String("Microsoft.ContainerInstance/containerGroups"),
+		}},
+		ServiceEndpoints: network.ServiceEndpointPropertiesFormatArray{&network.ServiceEndpointPropertiesFormatArgs{
+			Service: pulumi.String("Microsoft.Storage"),
+		}},
+	})
+	if err != nil {
+		return nil, err
+	}
+	identity, err := managedidentity.NewUserAssignedIdentity(ctx, "bootstrap-script", &managedidentity.UserAssignedIdentityArgs{
+		ResourceGroupName: rg.Name, Location: rg.Location, ResourceName: pulumi.String(c.Name + "-bootstrap"),
+	}, pulumi.Protect(true), pulumi.AdditionalSecretOutputs([]string{"systemData"}))
+	if err != nil {
+		return nil, err
+	}
+	createAccount := func(kind string, sharedKey bool) (*storage.StorageAccount, error) {
+		bypass := "None"
+		if sharedKey {
+			bypass = "AzureServices"
+		}
+		return storage.NewStorageAccount(ctx, "bootstrap-"+kind, &storage.StorageAccountArgs{
+			AccountName:       pulumi.String(BootstrapStorageName(kind, subscriptionID, c.Name)),
+			ResourceGroupName: rg.Name, Location: rg.Location,
+			Kind: storage.KindStorageV2, Sku: &storage.SkuArgs{Name: storage.SkuName_Standard_LRS},
+			AllowBlobPublicAccess: pulumi.Bool(false), AllowSharedKeyAccess: pulumi.Bool(sharedKey),
+			AllowCrossTenantReplication: pulumi.Bool(false), EnableHttpsTrafficOnly: pulumi.Bool(true),
+			DefaultToOAuthAuthentication: pulumi.Bool(true), MinimumTlsVersion: pulumi.String("TLS1_2"),
+			NetworkRuleSet: &storage.NetworkRuleSetArgs{
+				DefaultAction: storage.DefaultActionDeny, Bypass: pulumi.String(bypass),
+				VirtualNetworkRules: storage.VirtualNetworkRuleArray{&storage.VirtualNetworkRuleArgs{
+					VirtualNetworkResourceId: subnet.ID(),
+				}},
+			},
+		}, pulumi.Protect(true))
+	}
+	scriptAccount, err := createAccount("s", true)
+	if err != nil {
+		return nil, err
+	}
+	markerAccount, err := createAccount("m", false)
+	if err != nil {
+		return nil, err
+	}
+	recovery, err := storage.NewBlobServiceProperties(ctx, "bootstrap-markers", &storage.BlobServicePropertiesArgs{
+		AccountName: markerAccount.Name, ResourceGroupName: rg.Name, BlobServicesName: pulumi.String("default"),
+		IsVersioningEnabled:            pulumi.Bool(true),
+		DeleteRetentionPolicy:          &storage.DeleteRetentionPolicyArgs{Enabled: pulumi.Bool(true), Days: pulumi.Int(30)},
+		ContainerDeleteRetentionPolicy: &storage.DeleteRetentionPolicyArgs{Enabled: pulumi.Bool(true), Days: pulumi.Int(30)},
+	}, pulumi.Protect(true))
+	if err != nil {
+		return nil, err
+	}
+	_, err = storage.NewBlobContainer(ctx, "bootstrap-markers", &storage.BlobContainerArgs{
+		AccountName: markerAccount.Name, ResourceGroupName: rg.Name,
+		ContainerName: pulumi.String("bootstrap-markers"), PublicAccess: storage.PublicAccessNone,
+	}, pulumi.Protect(true), pulumi.DependsOn([]pulumi.Resource{recovery}))
+	if err != nil {
+		return nil, err
+	}
+	ctx.Export("bootstrapSubnetID", subnet.ID())
+	ctx.Export("bootstrapIdentityID", identity.ID())
+	ctx.Export("bootstrapIdentityPrincipalID", identity.PrincipalId)
+	ctx.Export("bootstrapScriptStorageAccount", scriptAccount.Name)
+	ctx.Export("bootstrapMarkerStorageAccount", markerAccount.Name)
+	return subnet, nil
+}

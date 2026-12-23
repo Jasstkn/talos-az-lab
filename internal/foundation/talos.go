@@ -30,6 +30,8 @@ type TalosArgs struct {
 	NICIDs            []string
 	Enabled           bool
 	Bootstrap         bool
+	BootstrapMode     string
+	AzureBootstrap    AzureBootstrapArgs
 }
 
 var talosVersionPattern = regexp.MustCompile(`^v1\.15\.[0-9]+$`)
@@ -47,6 +49,27 @@ func (a TalosArgs) Validate() error {
 	}
 	if a.Bootstrap && !a.Enabled {
 		return errors.New("Talos bootstrap requires enabled nodes")
+	}
+	if a.BootstrapMode != "" && a.BootstrapMode != "provider" && a.BootstrapMode != "azure" {
+		return errors.New("Talos bootstrap mode must be provider or azure")
+	}
+	if a.BootstrapMode == "azure" {
+		if !a.Bootstrap || a.Version != "v1.15.0" {
+			return errors.New("Azure bootstrap requires bootstrap enabled and the pinned Talos v1.15.0 client")
+		}
+		if err := a.AzureBootstrap.Validate(a.SubscriptionID); err != nil {
+			return err
+		}
+		groupPrefix := "/subscriptions/" + a.SubscriptionID + "/resourceGroups/" + a.Lab.Name + "/providers/"
+		if a.Lab.BootstrapSubnetCIDR == "" ||
+			!strings.HasPrefix(strings.ToLower(a.AzureBootstrap.SubnetID), strings.ToLower(groupPrefix+"Microsoft.Network/virtualNetworks/")) ||
+			!strings.HasSuffix(strings.ToLower(a.AzureBootstrap.SubnetID), "/subnets/bootstrap") ||
+			!strings.EqualFold(a.AzureBootstrap.IdentityID, groupPrefix+"Microsoft.ManagedIdentity/userAssignedIdentities/"+a.Lab.Name+"-bootstrap") ||
+			a.AzureBootstrap.ScriptStorageAccount != BootstrapStorageName("s", a.SubscriptionID, a.Lab.Name) ||
+			a.AzureBootstrap.MarkerStorageAccount != BootstrapStorageName("m", a.SubscriptionID, a.Lab.Name) ||
+			a.AzureBootstrap.Container != "bootstrap-markers" {
+			return errors.New("Azure bootstrap requires the dedicated lab subnet, identity and storage resources")
+		}
 	}
 	if !a.Enabled {
 		return nil
@@ -194,7 +217,11 @@ func Talos(ctx *pulumi.Context, a TalosArgs) error {
 			controlPlane = vm
 		}
 	}
-	if a.Bootstrap {
+	if a.Bootstrap && a.BootstrapMode == "azure" {
+		if err := createAzureBootstrap(ctx, a, controlPlane, clientConfig.TalosConfig(), clientConfiguration); err != nil {
+			return err
+		}
+	} else if a.Bootstrap {
 		bootstrapClient := clientConfiguration.ApplyT(func(value talos.GetClientConfigurationClientConfiguration) talos.MachineBootstrapClientConfiguration {
 			return talos.MachineBootstrapClientConfiguration{
 				CaCertificate: value.CaCertificate, ClientCertificate: value.ClientCertificate, ClientKey: value.ClientKey,

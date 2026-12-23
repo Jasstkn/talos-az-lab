@@ -6,11 +6,14 @@ access; Azure Load Balancer provides outbound-only SNAT.
 
 **Status: working reference cluster.** As of 2026-12-23, three Talos nodes
 are Ready with Cilium; cross-node traffic, DNS and Services were verified.
-Private access currently uses the temporary Tailscale router and an admin
-kubeconfig. The Tailscale Operator, scoped grants and private CI access are
-not yet implemented or verified. Talos machine configuration is delivered as
+Private access currently uses the [temporary Tailscale router](docs/cluster-access.md)
+and an admin kubeconfig. The Tailscale Operator and scoped grants are not yet
+implemented or verified. Talos machine configuration is delivered as
 Azure custom data on first boot; privileged Azure readers can access it. Etcd
-bootstrap is separately gated and requires a private Talos API route.
+bootstrap is separately gated and requires a private Talos API route. The
+[Azure-side automation](docs/azure-bootstrap-design.md) is implemented but
+not yet verified on a fresh cluster; the GitHub runner has no private cluster
+network access.
 The [implementation plan and blockers](docs/architecture.md) and expected
 costs must be reviewed before any Azure deployment.
 

@@ -63,14 +63,15 @@ creates no billable Azure resources.
   Verify deployed subnet rules, NIC associations and effective rules before
   using Talos or Kubernetes APIs. Restrict Tailscale grants: router SNAT makes
   permitted tailnet clients appear as the router.
-- Each node receives configuration on first boot. Setting
-  `lab:bootstrapCluster=true` creates a protected provider `MachineBootstrap`
-  resource for the private control-plane address. The runner must have a
-  trusted private route to the Talos API: the existing GitHub runner does
-  not. Perform initial bootstrap only once from a connected operator; never
-  enable it on an existing cluster without reconciling its state. If bootstrap
-  succeeds but the response or state update is lost, inspect the cluster and
-  restore or import the bootstrap resource instead of blindly retrying.
+- Each node receives configuration on first boot. With the default provider
+  mode, setting `lab:bootstrapCluster=true` creates a protected
+  `MachineBootstrap` resource and requires the Pulumi process to have a
+  trusted private route to the Talos API. The GitHub runner has no such
+  route. The separate [Azure-side path](azure-bootstrap-design.md) does not
+  require one, but has not yet been verified on a fresh cluster. Never enable
+  bootstrap on an existing cluster without reconciling its state. If the
+  outcome or state update is uncertain, inspect the cluster and state rather
+  than blindly retrying.
   The independent Cilium platform stack was deployed from a private operator,
   but is not integrated with the workflow. Kubeconfig delivery and Kubernetes
   health checks remain separate. Do not treat successful machine configuration
@@ -104,11 +105,11 @@ creates no billable Azure resources.
 The Talos stack exports `talosconfig` as a Pulumi secret. Retrieve it only
 through a trusted operator into protected storage; never print it or include it
 in CI artifacts. After nodes are configured and their identity and private
-access are verified, set `lab:bootstrapCluster=true` for a connected operator,
-review a preview showing only the intended protected bootstrap resource, and
-apply it once. Preserve that flag and the protected state afterwards. The
-provider's full lifecycle remains unverified, and the hosted workflow cannot
-perform the initial bootstrap without private routing.
+access are verified, the default provider path requires a connected operator
+to set `lab:bootstrapCluster=true`, review the protected bootstrap resource and
+apply it once. Preserve that flag and protected state afterwards. For a fresh
+cluster, the alternative Azure path is described separately and remains
+unverified. Do not switch an existing cluster between paths.
 
 The image-cache endpoint is a public data endpoint for a non-sensitive
 operating-system artifact. If public blob access is unacceptable in the

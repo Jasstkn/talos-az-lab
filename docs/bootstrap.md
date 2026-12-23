@@ -105,8 +105,10 @@ CLI session rather than the hosted runner's unrelated managed identity.
 after approval of the `bootstrap` environment. It previews and updates the
 bootstrap, infrastructure and management stacks in that order, followed by
 the optional Talos stack when configured. It does not install the platform or
-provide the private route needed for initial etcd bootstrap. GitHub OIDC and
-the foundation and node deployments have been verified on a hosted runner.
+give the runner a private cluster route. The optional
+[Azure-side bootstrap](azure-bootstrap-design.md) has not yet been verified on
+a fresh cluster. GitHub OIDC and the foundation and node deployments have
+been verified on a hosted runner.
 
 An administrator must first create and protect the `bootstrap` environment and
 configure the repository's main-branch protections. Bootstrap the deployment

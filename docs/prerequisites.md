@@ -59,9 +59,11 @@ deploy Azure resources or alter the tailnet before approval.
   environment secrets, branch protection and required reviewers are available;
   verify the applicable [GitHub documentation](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
   and test access and enforcement before trusting them.
-- A tailnet administrator must separately configure GitHub-to-Tailscale OIDC
-  trust (exact repository/environment claims), dedicated CI tags and grants.
-  Treat privileged bootstrap and routine deploy identities separately.
+- The GitHub runner is not connected to the tailnet or cluster network. Do not
+  configure a CI tailnet identity for the current deployment. The proposed
+  [Azure-side bootstrap](azure-bootstrap-design.md) has separate network,
+  identity, manual role assignment and cost prerequisites. Its fresh-cluster
+  deployment has not yet been verified.
 - For the future Azure management router, register a single-tenant Entra
   audience application **and service principal**, set
   `api.requestedAccessTokenVersion` to 2, and configure Tailscale federation
