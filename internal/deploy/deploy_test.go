@@ -5,6 +5,8 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"errors"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -228,6 +230,49 @@ func TestStageTalosImageRejectsUnpinnedInputs(t *testing.T) {
 		if _, err := StageTalosImage(context.Background(), input[0], input[1]); err == nil {
 			t.Fatal("Talos image staging must reject unpinned versions and invalid storage account names")
 		}
+	}
+}
+
+func TestTalosImageRedirectPolicy(t *testing.T) {
+	for _, tt := range []struct {
+		url     string
+		allowed bool
+	}{
+		{"https://factory.talos.dev/image", true},
+		{"https://assets.factory.talos.dev/assets/image?signature=example", true},
+		{"http://assets.factory.talos.dev/assets/image", false},
+		{"https://assets.factory.talos.dev.evil.example/image", false},
+		{"https://user@assets.factory.talos.dev/image", false},
+		{"https://assets.factory.talos.dev:443/image", false},
+	} {
+		t.Run(tt.url, func(t *testing.T) {
+			request, err := http.NewRequest(http.MethodGet, tt.url, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := checkTalosImageRedirect(request, nil); (got == nil) != tt.allowed {
+				t.Fatalf("redirect allowed = %v, want %v", got == nil, tt.allowed)
+			}
+		})
+	}
+	request, err := http.NewRequest(http.MethodGet, "https://factory.talos.dev/image", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := checkTalosImageRedirect(request, make([]*http.Request, 10)); err == nil {
+		t.Fatal("redirect limit was not enforced")
+	}
+}
+
+func TestTalosImageDownloadErrorRedactsSignedURL(t *testing.T) {
+	cause := errors.New("redirect rejected")
+	err := talosImageDownloadError(&url.Error{
+		Op:  "Get",
+		URL: "https://assets.factory.talos.dev/image?signature=secret",
+		Err: cause,
+	})
+	if strings.Contains(err.Error(), "signature=secret") || !errors.Is(err, cause) {
+		t.Fatalf("expected a redacted error preserving its cause: %v", err)
 	}
 }
 

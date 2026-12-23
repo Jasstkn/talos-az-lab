@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,6 +19,25 @@ import (
 
 var talosImageVersion = regexp.MustCompile(`^v1\.15\.[0-9]+$`)
 var talosImageStorageAccount = regexp.MustCompile(`^talosimg[a-f0-9]{12}$`)
+
+func checkTalosImageRedirect(request *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("too many Talos image redirects")
+	}
+	if request.URL.Scheme != "https" || request.URL.User != nil ||
+		(request.URL.Host != "factory.talos.dev" && request.URL.Host != "assets.factory.talos.dev") {
+		return errors.New("Talos image redirect left the trusted HTTPS image factory")
+	}
+	return nil
+}
+
+func talosImageDownloadError(err error) error {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		err = urlErr.Err
+	}
+	return fmt.Errorf("download pinned Talos Azure image: %w", err)
+}
 
 func StageTalosImage(ctx context.Context, accountName, version string) (string, error) {
 	if !talosImageStorageAccount.MatchString(accountName) || !talosImageVersion.MatchString(version) {
@@ -57,13 +77,8 @@ func downloadTalosImage(ctx context.Context, version string) (string, error) {
 	const schematic = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba"
 	url := fmt.Sprintf("https://factory.talos.dev/image/%s/%s/azure-amd64.vhd", schematic, version)
 	client := &http.Client{
-		Timeout: 10 * time.Minute,
-		CheckRedirect: func(request *http.Request, _ []*http.Request) error {
-			if request.URL.Scheme != "https" || request.URL.Host != "factory.talos.dev" || request.URL.User != nil {
-				return errors.New("Talos image redirect left the trusted HTTPS image factory")
-			}
-			return nil
-		},
+		Timeout:       10 * time.Minute,
+		CheckRedirect: checkTalosImageRedirect,
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -71,7 +86,7 @@ func downloadTalosImage(ctx context.Context, version string) (string, error) {
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		return "", fmt.Errorf("download pinned Talos Azure image: %w", err)
+		return "", talosImageDownloadError(err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
