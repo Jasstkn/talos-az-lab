@@ -2,28 +2,37 @@ package foundation
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
+	"strings"
 
 	"github.com/Jasstkn/talos-az-lab/internal/config"
 	"github.com/pulumi/pulumi-azure-native-sdk/compute/v3"
+	"github.com/pulumi/pulumi-terraform-provider/sdks/go/talos/talos"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"golang.org/x/crypto/ssh"
 )
 
 type TalosArgs struct {
-	Lab             config.Lab
-	ResourceGroup   string
-	ImageURL        string
-	Version         string
-	ProvisioningKey string
-	NICIDs          []string
-	Enabled         bool
+	Lab               config.Lab
+	ResourceGroup     string
+	SubscriptionID    string
+	ImageURL          string
+	Version           string
+	KubernetesVersion string
+	ProvisioningKey   string
+	NICIDs            []string
+	Enabled           bool
 }
 
 var talosVersionPattern = regexp.MustCompile(`^v1\.14\.[0-9]+$`)
+var kubernetesVersionPattern = regexp.MustCompile(`^v1\.[0-9]+\.[0-9]+$`)
 
 func (a TalosArgs) Validate() error {
 	if err := a.Lab.Validate(); err != nil {
@@ -32,14 +41,19 @@ func (a TalosArgs) Validate() error {
 	if a.ResourceGroup != a.Lab.Name {
 		return errors.New("Talos resource group must match the lab")
 	}
+	if !talosVersionPattern.MatchString(a.Version) {
+		return errors.New("Talos version must be pinned to v1.14.x")
+	}
 	if !a.Enabled {
 		return nil
 	}
 	u, err := url.Parse(a.ImageURL)
-	if err != nil || u.Scheme != "https" || u.Host != "factory.talos.dev" ||
-		!talosVersionPattern.MatchString(a.Version) ||
-		u.Path != "/image/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba/"+a.Version+"/azure-amd64.vhd" {
-		return errors.New("Talos image must be a pinned https factory v1.14.x azure-amd64.vhd URL")
+	expectedURL := fmt.Sprintf("https://%s.blob.core.windows.net/talos-images/%s",
+		TalosImageStorageName(a.SubscriptionID, a.ResourceGroup), TalosImageBlobName(a.Version))
+	if !talosVersionPattern.MatchString(a.Version) ||
+		!kubernetesVersionPattern.MatchString(a.KubernetesVersion) ||
+		err != nil || u.String() != expectedURL {
+		return errors.New("Talos image must use the pinned public Azure VHD blob and supported versions")
 	}
 	key, _, options, rest, err := ssh.ParseAuthorizedKey([]byte(a.ProvisioningKey))
 	if err != nil || len(options) != 0 || len(bytes.TrimSpace(rest)) != 0 ||
@@ -50,6 +64,13 @@ func (a TalosArgs) Validate() error {
 	if len(a.NICIDs) != 1+len(a.Lab.WorkerIPs) {
 		return errors.New("Talos nodes require one NIC for the control plane and one for each worker")
 	}
+	for _, id := range a.NICIDs {
+		u, err := url.Parse(id)
+		if err != nil || !strings.HasPrefix(id, "/subscriptions/") ||
+			!strings.Contains(id, "/providers/Microsoft.Network/networkInterfaces/") || u.IsAbs() {
+			return errors.New("Talos nodes require valid Azure NIC resource IDs")
+		}
+	}
 	return nil
 }
 
@@ -57,13 +78,19 @@ func Talos(ctx *pulumi.Context, a TalosArgs) error {
 	if err := a.Validate(); err != nil {
 		return err
 	}
+	secrets, err := talos.NewMachineSecrets(ctx, "cluster-secrets", &talos.MachineSecretsArgs{
+		TalosVersion: pulumi.StringPtr(talosSecretsVersion(a.Version)),
+	}, pulumi.Protect(true), pulumi.AdditionalSecretOutputs([]string{"clientConfiguration", "machineSecrets"}))
+	if err != nil {
+		return err
+	}
 	if !a.Enabled {
 		return nil
 	}
+	imageName := "talos-" + strings.ReplaceAll(strings.TrimPrefix(a.Version, "v"), ".", "-")
 	image, err := compute.NewImage(ctx, "talos-azure-amd64", &compute.ImageArgs{
-		ResourceGroupName: pulumi.String(a.ResourceGroup),
-		Location:          pulumi.String(a.Lab.Location),
-		HyperVGeneration:  pulumi.String("V2"),
+		ImageName: pulumi.StringPtr(imageName), ResourceGroupName: pulumi.String(a.ResourceGroup),
+		Location: pulumi.StringPtr(a.Lab.Location), HyperVGeneration: pulumi.StringPtr("V2"),
 		StorageProfile: &compute.ImageStorageProfileArgs{
 			OsDisk: &compute.ImageOSDiskArgs{
 				BlobUri: pulumi.StringPtr(a.ImageURL), OsState: compute.OperatingSystemStateTypesGeneralized,
@@ -75,24 +102,52 @@ func Talos(ctx *pulumi.Context, a TalosArgs) error {
 		return err
 	}
 	for i, nicID := range a.NICIDs {
-		name := "controlplane-0"
-		if i > 0 {
-			name = fmt.Sprintf("worker-%02d", i)
+		name, machineType := talosNodeName(i), "worker"
+		if i == 0 {
+			machineType = "controlplane"
 		}
+		machineSecrets := secrets.MachineSecrets.ApplyT(func(value talos.MachineSecretsMachineSecrets) (talos.GetMachineConfigurationMachineSecrets, error) {
+			encoded, err := json.Marshal(value)
+			if err != nil {
+				return talos.GetMachineConfigurationMachineSecrets{}, fmt.Errorf("serialize persistent Talos secrets: %w", err)
+			}
+			var converted talos.GetMachineConfigurationMachineSecrets
+			if err := json.Unmarshal(encoded, &converted); err != nil {
+				return talos.GetMachineConfigurationMachineSecrets{}, fmt.Errorf("convert persistent Talos secrets: %w", err)
+			}
+			return converted, nil
+		}).(talos.GetMachineConfigurationMachineSecretsOutput)
+		machineSecrets = pulumi.ToSecret(machineSecrets).(talos.GetMachineConfigurationMachineSecretsOutput)
+		configuration := talos.GetMachineConfigurationOutput(ctx, talos.GetMachineConfigurationOutputArgs{
+			ClusterName:     pulumi.String(a.Lab.Name),
+			ClusterEndpoint: pulumi.String("https://" + a.Lab.ControlPlaneIP + ":6443"),
+			MachineType:     pulumi.String(machineType), TalosVersion: pulumi.StringPtr(a.Version),
+			KubernetesVersion: pulumi.StringPtr(a.KubernetesVersion), MachineSecrets: machineSecrets,
+			ConfigPatches: pulumi.StringArray{pulumi.String(talosMachineConfigPatch(a.Lab))},
+		})
+		machineConfiguration := pulumi.ToSecret(configuration.MachineConfiguration()).(pulumi.StringOutput)
+		customData := machineConfiguration.ApplyT(func(value string) (string, error) {
+			if strings.TrimSpace(value) == "" {
+				return "", errors.New("Talos provider returned an empty machine configuration")
+			}
+			encoded := base64.StdEncoding.EncodeToString([]byte(value))
+			if len(encoded) > 64*1024 {
+				return "", errors.New("Talos machine configuration exceeds Azure's custom-data size limit")
+			}
+			return encoded, nil
+		}).(pulumi.StringOutput).ToStringPtrOutput()
 		_, err := compute.NewVirtualMachine(ctx, name, &compute.VirtualMachineArgs{
-			ResourceGroupName: pulumi.String(a.ResourceGroup),
-			Location:          pulumi.String(a.Lab.Location),
-			VmName:            pulumi.String(name),
-			HardwareProfile:   &compute.HardwareProfileArgs{VmSize: pulumi.String(a.Lab.VMSize)},
-			NetworkProfile: &compute.NetworkProfileArgs{
-				NetworkInterfaces: compute.NetworkInterfaceReferenceArray{
-					&compute.NetworkInterfaceReferenceArgs{Id: pulumi.String(nicID), Primary: pulumi.Bool(true), DeleteOption: pulumi.String("Detach")},
-				},
-			},
+			ResourceGroupName: pulumi.String(a.ResourceGroup), Location: pulumi.String(a.Lab.Location),
+			VmName: pulumi.String(name), HardwareProfile: &compute.HardwareProfileArgs{VmSize: pulumi.String(a.Lab.VMSize)},
+			NetworkProfile: &compute.NetworkProfileArgs{NetworkInterfaces: compute.NetworkInterfaceReferenceArray{
+				&compute.NetworkInterfaceReferenceArgs{Id: pulumi.String(nicID), Primary: pulumi.Bool(true), DeleteOption: pulumi.String("Detach")},
+			}},
 			OsProfile: &compute.OSProfileArgs{
 				ComputerName: pulumi.String(name), AdminUsername: pulumi.String("talos"),
+				CustomData: customData,
 				LinuxConfiguration: &compute.LinuxConfigurationArgs{
 					DisablePasswordAuthentication: pulumi.Bool(true),
+					ProvisionVMAgent:              pulumi.Bool(false),
 					Ssh: &compute.SshConfigurationArgs{PublicKeys: compute.SshPublicKeyTypeArray{
 						&compute.SshPublicKeyTypeArgs{KeyData: pulumi.String(a.ProvisioningKey), Path: pulumi.String("/home/talos/.ssh/authorized_keys")},
 					}},
@@ -115,4 +170,43 @@ func Talos(ctx *pulumi.Context, a TalosArgs) error {
 		}
 	}
 	return nil
+}
+
+func TalosImageStorageName(subscriptionID, resourceGroup string) string {
+	scope := strings.ToLower(strings.TrimSpace(subscriptionID)) + "/" + strings.ToLower(strings.TrimSpace(resourceGroup))
+	sum := sha256.Sum256([]byte("talos-image-storage/" + scope))
+	return "talosimg" + hex.EncodeToString(sum[:6])
+}
+
+func TalosImageBlobName(version string) string {
+	return fmt.Sprintf("talos-%s-azure-amd64.vhd", strings.TrimPrefix(version, "v"))
+}
+
+func talosSecretsVersion(version string) string {
+	parts := strings.Split(version, ".")
+	return strings.Join(parts[:2], ".")
+}
+
+func talosNodeName(index int) string {
+	if index == 0 {
+		return "controlplane-0"
+	}
+	return fmt.Sprintf("worker-%02d", index)
+}
+
+func talosMachineConfigPatch(lab config.Lab) string {
+	return fmt.Sprintf(`machine:
+  install:
+    disk: /dev/sda
+cluster:
+  network:
+    cni:
+      name: none
+    podSubnets:
+      - %s
+    serviceSubnets:
+      - %s
+  proxy:
+    disabled: true
+`, lab.PodCIDR, lab.ServiceCIDR)
 }

@@ -28,6 +28,7 @@ func main() {
 		TailscaleClientID:     os.Getenv("TAILSCALE_ROUTER_CLIENT_ID"),
 		TailscaleAudience:     os.Getenv("TAILSCALE_ROUTER_AUDIENCE"),
 		RouterProvisioningKey: os.Getenv("AZURE_ROUTER_PROVISIONING_PUBLIC_KEY"),
+		TalosProvisioningKey:  os.Getenv("AZURE_TALOS_PROVISIONING_PUBLIC_KEY"),
 	}
 	if os.Getenv("PULUMI_CONFIG_PASSPHRASE") == "" || os.Getenv("AZURE_STORAGE_ACCOUNT") == "" {
 		fmt.Fprintln(os.Stderr, "bootstrap passphrase and Azure storage account must be configured")

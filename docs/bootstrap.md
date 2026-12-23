@@ -119,11 +119,16 @@ the exact owner and repository IDs in the bootstrap stack configuration. The
 identity needs management-plane access to
 the state and lab resource groups and the subscription budget, Blob Data
 Contributor on the three project containers, and Key Vault Crypto User on
-the infrastructure and management keys. The currently configured identity
-has Contributor on both resource groups and Cost Management Contributor on
-the budget; these roles can modify resources and incur costs. Role assignment
-administration remains manual. Restrict changes to the deployment identity,
-branch and environment reviewers.
+the infrastructure and management keys, plus the Talos key if its stack is
+enabled. Before enabling Talos nodes, also grant the GitHub deployment identity
+**Storage Blob Data Contributor** at the lab resource-group scope. This
+separate data-plane role lets the workflow upload the public Talos VHD as an
+Azure page blob; Contributor on the resource group alone does not grant blob
+data access. The currently configured identity has Contributor on both
+resource groups and Cost Management Contributor on the budget; these roles can
+modify resources and incur costs. Role assignment administration remains
+manual. Restrict changes to the deployment identity, branch and environment
+reviewers.
 
 Set environment variables `AZURE_STORAGE_ACCOUNT`, `AZURE_KEY_VAULT_NAME`,
 `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. Set
@@ -134,8 +139,14 @@ secrets contain the complete
 corresponding `Pulumi.dev.yaml` files, including the original secrets-provider
 metadata; the lab secret contains the reviewed JSON configuration.
 `PULUMI_TALOS_CONFIG` is optional and the workflow skips the Talos project
-unless its secret is configured. A separate approval and public key are
-required before enabling `lab:enableTalosNodes`.
+unless its secret is configured. To enable nodes, set
+`lab:enableTalosNodes=true`, provide supported Talos/Kubernetes versions and
+the public-only `AZURE_TALOS_PROVISIONING_PUBLIC_KEY` variable. The public key
+satisfies Azure VM provisioning requirements; Talos does not use it to enable
+SSH, and no private key is needed. The workflow stages only the public pinned
+VHD and sets its URL automatically. A separate approval and reviewed
+deployment are required before node creation. Read the
+[first-boot design and limitations](talos-bootstrap.md) before enabling it.
 Update
 these secrets whenever their source configurations change. Keep independent,
 recoverable backups; GitHub secrets cannot be read back. Never commit them.
@@ -191,7 +202,11 @@ device approval may be needed. Route approval and traffic tests are separate.
 
 Setting the flag to `false` removes the router VM, its OS disk and NIC; it
 keeps the protected managed identity. This is billable until removal and
-does not deploy Talos. The current node NSG is not safe for initial Talos
-maintenance mode on its own; verify the separate NIC isolation and tailnet
-grants before creating any node, then check effective rules after boot. See
-[Talos bootstrap](talos-bootstrap.md).
+does not deploy Talos. The infrastructure source now attaches node NICs only
+to the subnet NSG; existing NIC-level maintenance NSG associations are removed
+when the infrastructure stack is next applied. That update runs before node
+creation in the workflow. Talos nodes receive their configuration on first
+boot. The VHD cache is created only when the Talos node flag is enabled; its
+image blob is publicly readable because Azure Compute needs an accessible
+source VHD. The blob contains no cluster secrets. Verify effective NSG rules
+and Azure role scope before enabling the Talos stack.

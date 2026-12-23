@@ -19,6 +19,12 @@ func main() {
 		if err != nil {
 			return err
 		}
-		return foundation.Network(ctx, lab)
+		azure := config.New(ctx, "azure-native")
+		imageStorageEnabled := c.GetBool("enableTalosImageStorage")
+		subscriptionID := azure.Get("subscriptionId")
+		if imageStorageEnabled && subscriptionID == "" {
+			return fmt.Errorf("Talos image storage requires azure-native:subscriptionId")
+		}
+		return foundation.NetworkWithTalosImageStorage(ctx, lab, subscriptionID, imageStorageEnabled)
 	})
 }

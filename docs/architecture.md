@@ -18,14 +18,13 @@ The foundation and optional router VM have been deployed through GitHub
 Actions; the router has enrolled in Tailscale. Node routing remains untested.
 
 The node NSG allows traffic among explicitly listed node IPs and TCP 6443 and
-50000 from the router IP, then denies other inbound traffic. The infrastructure
-project also defines a maintenance NSG on every node NIC: it permits inbound
-TCP 50000 only from the router and denies all other inbound traffic. Verify
-the deployed NIC association, both NSG rule sets and restrictive Tailscale
-grants before booting a node; verify effective rules after boot, before using
-its API. It prevents normal cluster
-operation until a separately verified transition to authenticated networking
-is implemented; simply reaching a node is not sufficient to remove it.
+50000 from the router IP, then denies other inbound traffic. First-boot Talos
+configuration is generated from persistent PKI in the protected Talos stack
+and supplied through Azure custom data. The source configuration removes the
+NIC-level maintenance NSG for this direct-configuration path. Existing Azure
+associations remain until the infrastructure stack is updated; that update
+runs before node creation in the deployment workflow. Verify deployed subnet
+rules, effective NIC rules and restrictive Tailscale grants before creating nodes.
 Neither NSG protects against a principal able to modify the network or attach
 a NIC with a trusted IP. Router SNAT also makes all permitted tailnet clients
 appear as the router, so restrictive Tailscale grants are essential.
@@ -43,18 +42,18 @@ appear as the router, so restrictive Tailscale grants are essential.
    remain **unverified**. Do not equate generation with working lifecycle
    support. Pin both the bridge and provider, and review provider provenance
    and Pulumi's current supply-chain advisories before adopting.
-2. **Bootstrap has a candidate solution, not yet validated on Azure:**
-   Talos 1.14.8's Azure source returns `ErrNoConfigSource` when OVF custom
-   data is missing, while the general acquisition documentation describes a
-   maintenance-mode fallback. The proposed flow uses Azure boot diagnostics
-   to retrieve a current console fingerprint and applies configuration over
-   the private Talos API with fingerprint pinning. This avoids machine secrets
-   in custom data, but the maintenance API does not authenticate clients.
-   Network isolation and Azure access control are essential. Actual Azure
-   behavior, console output, node connectivity, and provider support remain
-   untested. See the [experiment and threat model](talos-bootstrap.md).
-   Talos 1.14 Azure requires at least 1.14.3. Never automatically bootstrap
-   etcd on an existing cluster.
+2. **Talos first boot is implemented but not yet verified in Azure:** the
+   pinned Talos provider generates separate control-plane/worker configs from
+   protected persistent machine secrets; Pulumi marks both secrets and VM
+   custom data as secret. Azure VM custom data is immutable after creation and
+   visible to sufficiently privileged Azure control-plane readers, so this is
+   a deliberate trade-off, not end-to-end secret isolation. A dedicated
+   storage account stages the public upstream VHD as a page blob for Azure's
+   managed-image API. Azure data-plane RBAC is a manual prerequisite. Nodes
+   are still gated by `lab:enableTalosNodes` and protected deployment approval.
+   This does **not** perform the one-time etcd bootstrap or install Cilium;
+   those remain separate steps. See the
+   [first-boot design and threat model](talos-bootstrap.md).
 3. **Router:** Tailscale [documents](https://tailscale.com/docs/features/workload-identity-federation)
    Azure managed-identity discovery on clients >=1.106.0. Tenant audience app,
    service principal, exact identity subject, scopes, routes and grants still
@@ -91,13 +90,13 @@ appear as the router, so restrictive Tailscale grants are essential.
 2. After approval, preview and deploy the protected backend; manually grant
    scoped roles and verify budget notifications. Verify state recovery and
    identity-based auth; migrate bootstrap state without creating a key cycle.
-3. Preview/deploy networking, then validate with disposable test nodes and
-   explicitly confirm no inbound management endpoint.
+3. Configure the lab resource-group `Storage Blob Data Contributor` role,
+   preview/deploy networking, then verify private node rules and image storage.
 4. Implement an independent temporary router using short-lived WIF; prove
    enrollment, route authorization, UDP/relay and removal.
-5. Resolve secure Azure Talos initial configuration and machine identity;
-   validate provider lifecycle/secrets using isolated test state. Implement
-   VM/image, persistent PKI, one-time bootstrap, health and upgrade gates.
+5. After explicit approval, validate first-boot custom-data exposure,
+   persistent secret handling and node boot with a disposable node. Implement
+   a separately gated one-time etcd bootstrap, Cilium, health and upgrade gates.
 6. Install pinned Cilium and Tailscale Operator, scope RBAC/grants and test
    private access, DNS, services and unauthorized users. Remove the router.
 7. Implement protected OIDC deployments, trusted previews, stack isolation,

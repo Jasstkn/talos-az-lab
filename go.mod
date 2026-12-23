@@ -11,6 +11,7 @@ require (
 	github.com/pulumi/pulumi-azure-native-sdk/resources/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/storage/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/v3 v3.32.2
+	github.com/pulumi/pulumi-terraform-provider/sdks/go/talos v0.0.0-00010101000000-000000000000
 	github.com/pulumi/pulumi/sdk/v3 v3.282.0
 	golang.org/x/crypto v0.60.0
 	gopkg.in/yaml.v3 v3.0.1
@@ -124,3 +125,5 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 	lukechampine.com/frand v1.4.2 // indirect
 )
+
+replace github.com/pulumi/pulumi-terraform-provider/sdks/go/talos => ./sdks/talos

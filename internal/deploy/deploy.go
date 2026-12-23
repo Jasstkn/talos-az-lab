@@ -30,6 +30,7 @@ type Settings struct {
 	TailscaleClientID     string
 	TailscaleAudience     string
 	RouterProvisioningKey string
+	TalosProvisioningKey  string
 }
 
 type stackConfig struct {
@@ -132,12 +133,38 @@ func (s Settings) Validate() error {
 		if enabled := fmt.Sprint(talos.Config["lab:enableTalosNodes"]); enabled != "true" && enabled != "false" {
 			return errors.New("Talos node flag must be true or false")
 		}
+		if fmt.Sprint(talos.Config["lab:enableTalosNodes"]) == "true" {
+			parsedLab, err := config.Decode(strings.NewReader(s.LabConfig))
+			if err != nil {
+				return err
+			}
+			args := foundation.TalosArgs{
+				Lab: parsedLab, ResourceGroup: parsedLab.Name,
+				ImageURL: fmt.Sprintf("https://%s.blob.core.windows.net/talos-images/%s",
+					foundation.TalosImageStorageName(s.SubscriptionID, parsedLab.Name),
+					foundation.TalosImageBlobName(fmt.Sprint(talos.Config["lab:talosVersion"]))),
+				SubscriptionID:    s.SubscriptionID,
+				Version:           fmt.Sprint(talos.Config["lab:talosVersion"]),
+				KubernetesVersion: fmt.Sprint(talos.Config["lab:kubernetesVersion"]),
+				ProvisioningKey:   s.TalosProvisioningKey,
+				NICIDs: []string{
+					"/subscriptions/" + s.SubscriptionID + "/resourceGroups/" + parsedLab.Name + "/providers/Microsoft.Network/networkInterfaces/controlplane-0",
+					"/subscriptions/" + s.SubscriptionID + "/resourceGroups/" + parsedLab.Name + "/providers/Microsoft.Network/networkInterfaces/worker-01",
+					"/subscriptions/" + s.SubscriptionID + "/resourceGroups/" + parsedLab.Name + "/providers/Microsoft.Network/networkInterfaces/worker-02",
+				},
+				Enabled: true,
+			}
+			if err := args.Validate(); err != nil {
+				return fmt.Errorf("invalid Talos provisioning configuration: %w", err)
+			}
+		}
 	}
 	return nil
 }
 
 type Runner func(context.Context, string, ...string) (string, error)
 type RouterCheck func(context.Context, string) error
+type TalosImageStager func(context.Context, string, string) (string, error)
 
 func Pulumi(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "pulumi", args...)
@@ -151,9 +178,13 @@ func Pulumi(ctx context.Context, dir string, args ...string) (string, error) {
 	return "", cmd.Run()
 }
 
-func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRouter RouterCheck) error {
+func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRouter RouterCheck, imageStagers ...TalosImageStager) error {
 	if err := s.Validate(); err != nil {
 		return err
+	}
+	lab, err := config.Decode(strings.NewReader(s.LabConfig))
+	if err != nil {
+		return fmt.Errorf("decode lab configuration: %w", err)
 	}
 	var management stackConfig
 	if err := yaml.Unmarshal([]byte(s.ManagementConfig), &management); err != nil {
@@ -165,6 +196,10 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 		return yaml.Unmarshal([]byte(s.TalosConfig), &talos) == nil &&
 			fmt.Sprint(talos.Config["lab:enableTalosNodes"]) == "true"
 	}()
+	var stageTalosImage TalosImageStager = StageTalosImage
+	if len(imageStagers) > 0 && imageStagers[0] != nil {
+		stageTalosImage = imageStagers[0]
+	}
 	if routerEnabled && checkRouter == nil {
 		return errors.New("router readiness check is required")
 	}
@@ -211,8 +246,25 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 				[]string{"config", "set", "lab:subnetID", subnetID, "--stack", "dev", "--non-interactive"},
 				[]string{"config", "set", "lab:backendPoolID", backendPoolID, "--stack", "dev", "--non-interactive"})
 		}
-		if project == "talos" && talosEnabled {
+		if project == "infrastructure" && s.TalosConfig != "" {
+			enabled := "false"
+			if talosEnabled {
+				enabled = "true"
+			}
 			commands = append(commands,
+				[]string{"config", "set", "lab:enableTalosImageStorage", enabled, "--stack", "dev", "--non-interactive"})
+		}
+		if project == "talos" && talosEnabled {
+			var talosConfig stackConfig
+			if err := yaml.Unmarshal([]byte(s.TalosConfig), &talosConfig); err != nil {
+				return fmt.Errorf("decode Talos stack configuration: %w", err)
+			}
+			imageURL, err := stageTalosImage(ctx, foundation.TalosImageStorageName(s.SubscriptionID, lab.Name), fmt.Sprint(talosConfig.Config["lab:talosVersion"]))
+			if err != nil {
+				return fmt.Errorf("stage pinned Talos Azure image: %w", err)
+			}
+			commands = append(commands,
+				[]string{"config", "set", "lab:talosImageURL", imageURL, "--stack", "dev", "--non-interactive"},
 				[]string{"config", "set", "lab:controlplaneNIC", controlplaneNIC, "--stack", "dev", "--non-interactive"},
 				[]string{"config", "set", "lab:worker1NIC", worker1NIC, "--stack", "dev", "--non-interactive"},
 				[]string{"config", "set", "lab:worker2NIC", worker2NIC, "--stack", "dev", "--non-interactive"})
@@ -238,13 +290,10 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 				Controlplane0NIC string `json:"controlplane-0NIC"`
 				Worker01NIC      string `json:"worker-01NIC"`
 				Worker02NIC      string `json:"worker-02NIC"`
+				ImageStorageName string `json:"imageStorageAccountName"`
 			}
 			if err := json.Unmarshal([]byte(output), &network); err != nil {
 				return errors.New("infrastructure stack returned invalid network outputs")
-			}
-			lab, err := config.Decode(strings.NewReader(s.LabConfig))
-			if err != nil {
-				return err
 			}
 			identity := foundation.ManagementIdentityArgs{Location: network.Location, ResourceGroup: network.ResourceGroup}
 			if routerEnabled {
@@ -258,6 +307,9 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 			}
 			subnetID, backendPoolID = network.SubnetID, network.BackendPoolID
 			controlplaneNIC, worker1NIC, worker2NIC = network.Controlplane0NIC, network.Worker01NIC, network.Worker02NIC
+			if talosEnabled && network.ImageStorageName != foundation.TalosImageStorageName(s.SubscriptionID, lab.Name) {
+				return errors.New("infrastructure stack returned an unexpected Talos image storage account")
+			}
 			if talosEnabled && (controlplaneNIC == "" || worker1NIC == "" || worker2NIC == "") {
 				return errors.New("infrastructure stack returned incomplete node NIC outputs")
 			}
