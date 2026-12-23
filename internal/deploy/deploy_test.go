@@ -1,9 +1,12 @@
 package deploy
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/url"
@@ -170,8 +173,8 @@ func TestDeployStagesTalosImageAndSetsSecretSafeConfig(t *testing.T) {
 			return outputs, nil
 		}
 		return "", nil
-	}, nil, func(_ context.Context, account, version string) (string, error) {
-		staged = account == accountName && version == "v1.15.0"
+	}, nil, func(_ context.Context, account, version string, bootstrapClient bool) (string, error) {
+		staged = account == accountName && version == "v1.15.0" && !bootstrapClient
 		return imageURL, nil
 	})
 	if err != nil {
@@ -283,6 +286,14 @@ func TestDeployRejectsExistingClusterBeforeProvisioningAzureBootstrap(t *testing
 	}
 }
 
+func TestAzureBootstrapRejectsEnabledEgress(t *testing.T) {
+	s := azureTalosSettings(t)
+	s.InfrastructureConfig += "  lab:enableBootstrapEgress: \"true\"\n"
+	if err := s.Validate(); err == nil || !strings.Contains(err.Error(), "enableBootstrapEgress") {
+		t.Fatalf("enabled bootstrap egress must fail before deployment, got %v", err)
+	}
+}
+
 func TestDeployRunsAzureBootstrapWithVerifiedInfrastructure(t *testing.T) {
 	s := azureTalosSettings(t)
 	outputs := azureInfrastructureOutputs()
@@ -296,7 +307,10 @@ func TestDeployRunsAzureBootstrapWithVerifiedInfrastructure(t *testing.T) {
 			return outputs, nil
 		}
 		return "", nil
-	}, nil, func(_ context.Context, account, version string) (string, error) {
+	}, nil, func(_ context.Context, account, version string, bootstrapClient bool) (string, error) {
+		if !bootstrapClient {
+			t.Error("Azure bootstrap requires staging the Talos client")
+		}
 		return "https://" + account + ".blob.core.windows.net/talos-images/" + foundation.TalosImageBlobName(version), nil
 	})
 	if err != nil {
@@ -305,10 +319,8 @@ func TestDeployRunsAzureBootstrapWithVerifiedInfrastructure(t *testing.T) {
 	joined := strings.Join(calls, "\n")
 	if !strings.HasPrefix(calls[0], "talos:login ") ||
 		!strings.Contains(joined, "talos:up --stack dev") ||
-		!strings.Contains(joined, "infrastructure:config set lab:enableBootstrapEgress true") ||
-		!strings.Contains(joined, "infrastructure:config set lab:enableBootstrapEgress false") ||
-		!strings.Contains(joined, "--target urn:pulumi:dev::talos-az-lab-infrastructure::azure-native:network:NatGateway::bootstrap-egress") {
-		t.Fatal("deployment must guard the fresh stack and remove only temporary bootstrap egress")
+		strings.Contains(joined, "lab:enableBootstrapEgress true") {
+		t.Fatal("deployment must guard the fresh stack without enabling bootstrap internet egress")
 	}
 }
 
@@ -326,79 +338,63 @@ func azureInfrastructureOutputs() string {
 		`"bootstrapMarkerStorageAccount":"` + foundation.BootstrapStorageName("m", "sub", "talos-az-lab") + `"}`
 }
 
-func TestAzureBootstrapEgressCleanupOnFailure(t *testing.T) {
-	for _, tc := range []struct {
-		name        string
-		failProject string
-		failCommand string
-		cleanup     bool
-	}{
-		{"before script", "management", "preview", true},
-		{"uncertain script", "talos", "up", false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			s := azureTalosSettings(t)
-			var calls []string
-			err := Deploy(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
-				project := filepath.Base(dir)
-				calls = append(calls, project+":"+strings.Join(args, " "))
-				if project == tc.failProject && args[0] == tc.failCommand {
-					return "", errors.New("injected failure")
-				}
-				if project == "talos" && len(args) > 1 && args[0] == "stack" && args[1] == "--output" {
-					return `{"project":"talos-az-lab-talos","resources":[]}`, nil
-				}
-				if project == "infrastructure" && len(args) > 1 && args[0] == "stack" && args[1] == "output" {
-					return azureInfrastructureOutputs(), nil
-				}
-				return "", nil
-			}, nil, func(_ context.Context, account, version string) (string, error) {
-				return "https://" + account + ".blob.core.windows.net/talos-images/" + foundation.TalosImageBlobName(version), nil
-			})
-			if err == nil {
-				t.Fatal("injected failure must be returned")
-			}
-			cleaned := strings.Contains(strings.Join(calls, "\n"), "lab:enableBootstrapEgress false")
-			if cleaned != tc.cleanup {
-				t.Fatalf("cleanup=%v, expected %v: %v", cleaned, tc.cleanup, err)
-			}
-			if !tc.cleanup && !strings.Contains(err.Error(), "may still be running") {
-				t.Fatal("uncertain script outcome must report the remaining egress")
-			}
-		})
-	}
-}
-
-func TestAzureBootstrapEgressCleanupFailureIsReported(t *testing.T) {
-	s := azureTalosSettings(t)
-	err := Deploy(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
-		project := filepath.Base(dir)
-		if project == "talos" && len(args) > 1 && args[0] == "stack" && args[1] == "--output" {
-			return `{"project":"talos-az-lab-talos","resources":[]}`, nil
-		}
-		if project == "infrastructure" && len(args) > 1 && args[0] == "stack" && args[1] == "output" {
-			return azureInfrastructureOutputs(), nil
-		}
-		if project == "infrastructure" && len(args) > 3 && args[0] == "config" && args[2] == "lab:enableBootstrapEgress" && args[3] == "false" {
-			return "", errors.New("injected cleanup failure")
-		}
-		return "", nil
-	}, nil, func(_ context.Context, account, version string) (string, error) {
-		return "https://" + account + ".blob.core.windows.net/talos-images/" + foundation.TalosImageBlobName(version), nil
-	})
-	if err == nil || !strings.Contains(err.Error(), "temporary bootstrap egress cleanup failed") || !strings.Contains(err.Error(), "injected cleanup failure") {
-		t.Fatalf("cleanup failure must be reported, got %v", err)
-	}
-}
-
 func TestStageTalosImageRejectsUnpinnedInputs(t *testing.T) {
 	for _, input := range [][2]string{
 		{"invalid", "v1.15.0"},
 		{"talosimg0123456789ab", "latest"},
 	} {
-		if _, err := StageTalosImage(context.Background(), input[0], input[1]); err == nil {
+		if _, err := StageTalosImage(context.Background(), input[0], input[1], false); err == nil {
 			t.Fatal("Talos image staging must reject unpinned versions and invalid storage account names")
 		}
+	}
+	if _, err := StageTalosImage(context.Background(), "talosimg0123456789ab", "v1.15.1", true); err == nil {
+		t.Fatal("Azure bootstrap must reject a client version without a pinned checksum")
+	}
+}
+
+func TestTalosClientVerification(t *testing.T) {
+	content := []byte("verified binary")
+	digest := sha256.Sum256(content)
+	for _, tc := range []struct {
+		name     string
+		input    []byte
+		maxSize  int64
+		expected bool
+	}{
+		{"verified", content, 100, true},
+		{"tampered", []byte("different binary"), 100, false},
+		{"oversize", content, 4, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var dst bytes.Buffer
+			err := copyVerifiedTalosClient(&dst, bytes.NewReader(tc.input), hex.EncodeToString(digest[:]), tc.maxSize)
+			if (err == nil) != tc.expected {
+				t.Fatalf("verification error = %v", err)
+			}
+		})
+	}
+}
+
+func TestTalosClientRedirectPolicy(t *testing.T) {
+	for _, tc := range []struct {
+		url     string
+		allowed bool
+	}{
+		{"https://github.com/release", true},
+		{"https://release-assets.githubusercontent.com/binary?signature=example", true},
+		{"http://release-assets.githubusercontent.com/binary", false},
+		{"https://release-assets.githubusercontent.com.evil.example/binary", false},
+		{"https://user@github.com/release", false},
+	} {
+		t.Run(tc.url, func(t *testing.T) {
+			request, err := http.NewRequest(http.MethodGet, tc.url, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := checkTalosClientRedirect(request, nil); (got == nil) != tc.allowed {
+				t.Fatalf("redirect allowed = %v, want %v", got == nil, tc.allowed)
+			}
+		})
 	}
 }
 

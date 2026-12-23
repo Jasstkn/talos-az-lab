@@ -43,12 +43,32 @@ func createBootstrapInfrastructure(ctx *pulumi.Context, c config.Lab, subscripti
 	}
 	nsg, err := network.NewNetworkSecurityGroup(ctx, "bootstrap", &network.NetworkSecurityGroupArgs{
 		ResourceGroupName: rg.Name, Location: rg.Location,
-		SecurityRules: network.SecurityRuleTypeArray{&network.SecurityRuleTypeArgs{
-			Name: pulumi.String("deny-inbound"), Priority: pulumi.Int(100),
-			Direction: pulumi.String("Inbound"), Access: pulumi.String("Deny"), Protocol: pulumi.String("*"),
-			SourceAddressPrefix: pulumi.String("*"), DestinationAddressPrefix: pulumi.String("*"),
-			SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("*"),
-		}},
+		SecurityRules: network.SecurityRuleTypeArray{
+			&network.SecurityRuleTypeArgs{
+				Name: pulumi.String("deny-inbound"), Priority: pulumi.Int(100),
+				Direction: pulumi.String("Inbound"), Access: pulumi.String("Deny"), Protocol: pulumi.String("*"),
+				SourceAddressPrefix: pulumi.String("*"), DestinationAddressPrefix: pulumi.String("*"),
+				SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("*"),
+			},
+			&network.SecurityRuleTypeArgs{
+				Name: pulumi.String("allow-storage"), Priority: pulumi.Int(100),
+				Direction: pulumi.String("Outbound"), Access: pulumi.String("Allow"), Protocol: pulumi.String("Tcp"),
+				SourceAddressPrefix: pulumi.String("*"), DestinationAddressPrefix: pulumi.String("Storage"),
+				SourcePortRange: pulumi.String("*"), DestinationPortRanges: pulumi.StringArray{pulumi.String("443"), pulumi.String("445")},
+			},
+			&network.SecurityRuleTypeArgs{
+				Name: pulumi.String("allow-azure-management"), Priority: pulumi.Int(105),
+				Direction: pulumi.String("Outbound"), Access: pulumi.String("Allow"), Protocol: pulumi.String("Tcp"),
+				SourceAddressPrefix: pulumi.String("*"), DestinationAddressPrefix: pulumi.String("AzureResourceManager"),
+				SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("443"),
+			},
+			&network.SecurityRuleTypeArgs{
+				Name: pulumi.String("deny-internet"), Priority: pulumi.Int(110),
+				Direction: pulumi.String("Outbound"), Access: pulumi.String("Deny"), Protocol: pulumi.String("*"),
+				SourceAddressPrefix: pulumi.String("*"), DestinationAddressPrefix: pulumi.String("Internet"),
+				SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("*"),
+			},
+		},
 	})
 	if err != nil {
 		return nil, err

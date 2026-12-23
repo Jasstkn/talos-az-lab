@@ -18,8 +18,9 @@ case "$exists" in
   *) echo "Unable to determine bootstrap state" >&2; exit 1 ;;
 esac
 
-curl --fail --silent --show-error --location \
-  "https://github.com/siderolabs/talos/releases/download/v1.15.0/talosctl-linux-amd64" \
+curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+  --max-time 180 --max-filesize 209715200 \
+  "https://${TALOS_IMAGE_STORAGE_ACCOUNT}.blob.core.windows.net/talos-images/${TALOSCTL_BLOB}" \
   --output "$workdir/talosctl"
 checksum="$(sha256sum "$workdir/talosctl")"
 if [[ "${checksum%% *}" != "$TALOSCTL_SHA256" ]]; then

@@ -121,7 +121,27 @@ func TestAzureBootstrapInfrastructureIsScopedAndProtected(t *testing.T) {
 	}
 	nodeRules := m.byType("azure-native:network:NetworkSecurityGroup")
 	found := false
+	storageAllowed, managementAllowed, internetDenied := false, false, false
 	for _, nsg := range nodeRules {
+		if nsg.Name == "bootstrap" {
+			for _, rule := range nsg.Inputs["securityRules"].ArrayValue() {
+				r := rule.ObjectValue()
+				if r["name"].StringValue() == "allow-storage" {
+					ports := r["destinationPortRanges"].ArrayValue()
+					storageAllowed = r["direction"].StringValue() == "Outbound" && r["access"].StringValue() == "Allow" &&
+						r["destinationAddressPrefix"].StringValue() == "Storage" && len(ports) == 2 &&
+						ports[0].StringValue() == "443" && ports[1].StringValue() == "445"
+				}
+				if r["name"].StringValue() == "allow-azure-management" {
+					managementAllowed = r["direction"].StringValue() == "Outbound" && r["access"].StringValue() == "Allow" &&
+						r["destinationAddressPrefix"].StringValue() == "AzureResourceManager" && r["destinationPortRange"].StringValue() == "443"
+				}
+				if r["name"].StringValue() == "deny-internet" {
+					internetDenied = r["direction"].StringValue() == "Outbound" && r["access"].StringValue() == "Deny" &&
+						r["destinationAddressPrefix"].StringValue() == "Internet"
+				}
+			}
+		}
 		if nsg.Name != "nodes" {
 			continue
 		}
@@ -136,6 +156,9 @@ func TestAzureBootstrapInfrastructureIsScopedAndProtected(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("bootstrap traffic must be restricted to the control-plane Talos port")
+	}
+	if !storageAllowed || !managementAllowed || !internetDenied {
+		t.Fatal("bootstrap subnet must allow storage and Azure management and deny other internet egress")
 	}
 	accounts := m.byType("azure-native:storage:StorageAccount")
 	if len(accounts) != 2 {
@@ -204,8 +227,14 @@ esac
 
 const fakeCurl = `#!/bin/bash
 set -eu
+seen_url=false
 while [ "$#" -gt 0 ]; do
-  if [ "$1" = "--output" ]; then cp "$FAKE_TALOSCTL" "$2"; exit; fi
+  if [ "$1" = "https://imageaccount.blob.core.windows.net/talos-images/talosctl-test" ]; then seen_url=true; fi
+  if [ "$1" = "--output" ]; then
+    [ "$seen_url" = true ]
+    cp "$FAKE_TALOSCTL" "$2"
+    exit
+  fi
   shift
 done
 exit 2
@@ -234,7 +263,8 @@ func bootstrapScriptRunner(t *testing.T) (func(...string) (string, error), strin
 			"PATH="+bin+":"+os.Getenv("PATH"), "FAKE_STATE="+state, "FAKE_TALOSCTL="+filepath.Join(bin, "talosctl"),
 			"TALOS_CONFIG=secret-test-value", "CONTROL_PLANE_IP=10.10.1.10",
 			"BOOTSTRAP_STORAGE_ACCOUNT=account", "BOOTSTRAP_CONTAINER=markers",
-			"BOOTSTRAP_PREFIX=clusters/test", "TALOSCTL_SHA256="+hex.EncodeToString(sum[:]))
+			"BOOTSTRAP_PREFIX=clusters/test", "TALOS_IMAGE_STORAGE_ACCOUNT=imageaccount",
+			"TALOSCTL_BLOB=talosctl-test", "TALOSCTL_SHA256="+hex.EncodeToString(sum[:]))
 		cmd.Env = append(cmd.Env, extra...)
 		out, err := cmd.CombinedOutput()
 		if strings.Contains(string(out), "secret-test-value") {

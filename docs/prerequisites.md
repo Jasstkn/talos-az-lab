@@ -62,8 +62,9 @@ deploy Azure resources or alter the tailnet before approval.
 - The GitHub runner is not connected to the tailnet or cluster network. Do not
   configure a CI tailnet identity for the current deployment. The proposed
   [Azure-side bootstrap](azure-bootstrap-design.md) has separate network,
-  identity, manual role assignment and cost prerequisites. Its fresh-cluster
-  deployment has not yet been verified.
+  identity, manual role assignment and cost prerequisites. The storage-backed
+  no-NAT variant was tested on a fresh cluster but is experimental because
+  Microsoft's documented ACI outbound configuration requires NAT.
 - For the future Azure management router, register a single-tenant Entra
   audience application **and service principal**, set
   `api.requestedAccessTokenVersion` to 2, and configure Tailscale federation

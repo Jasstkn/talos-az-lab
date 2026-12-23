@@ -1,9 +1,13 @@
 # Azure-side etcd bootstrap
 
-**Status: verified on an isolated fresh Azure cluster.** The script bootstrapped
-etcd; a separate private script verified membership and both markers, and a
-repeat execution succeeded. Targeted removal of the temporary NAT gateway and
-public IP was also verified. The current reference cluster is already
+**Status: the storage-backed path was verified on an isolated fresh Azure
+cluster without NAT.** A separate private script verified etcd membership and
+both markers; a forced repeat of the bootstrap script succeeded as a no-op.
+A separate connectivity test verified that GitHub was blocked
+while storage and Azure management access worked. The public Talos VHD was
+copied from the reference image account after its upstream download timed out.
+This does not establish Microsoft support for no-NAT ACI egress. The current
+reference cluster is already
 bootstrapped and continues to use its protected Talos provider resource. Do
 not switch that cluster to Azure bootstrap or run bootstrap again.
 
@@ -19,11 +23,18 @@ can potentially reach Talos. Restrict those permissions.
 1. Select a non-overlapping subnet inside the lab VNet, for example
    `"bootstrapSubnetCIDR": "10.10.2.0/24"` in the **untracked** lab JSON.
    The infrastructure stack creates an ACI-delegated subnet with a deny
-   inbound NSG and a storage service endpoint. During deployment the
-   orchestrator temporarily adds a NAT gateway and public egress IP.
+   inbound NSG, an outbound internet-deny rule and a storage service endpoint.
+   The NSG permits Azure Storage on TCP 443 and 445 and Azure Resource Manager
+   on TCP 443. Azure CLI's Deployment Script wrapper needs management access
+   for managed-identity login; this is a public Azure service endpoint, not
+   completely private connectivity. Bootstrap does not enable a NAT gateway
+   or public egress IP.
    The node NSG permits this subnet to reach only the control-plane Talos
-   endpoint on TCP 50000. The script subnet's outbound access is not otherwise
-   restricted; review effective rules, routing, DNS and egress policy.
+   endpoint on TCP 50000. The broad Storage and AzureResourceManager service
+   tags are not restricted to these accounts; review effective rules, routing,
+   DNS and egress policy. Microsoft documents NAT Gateway as the supported
+   outbound configuration for VNet-integrated ACI; this no-NAT path is
+   experimental and must not be relied on as a supported deployment.
 2. The stack also creates a user-assigned identity, a script-file storage
    account, and a separate protected marker account and container. Both
    accounts deny public blob access and restrict networking to the subnet.
@@ -33,12 +44,8 @@ can potentially reach Talos. Restrict those permissions.
    account keys, identity assignment, marker writes/deletes and storage
    administration; the marker account uses versioning and 30-day soft delete,
    which are not a substitute for an independent tested backup.
-3. This adds billable resources. The orchestrator removes the NAT gateway and
-   public IP after bootstrap succeeds or a failure before the Talos update.
-   Cleanup can fail, or be skipped if a Talos update fails or may still be
-   running. A forcibly terminated runner cannot perform cleanup. Azure also
-   attempts to clean up the script's ACI, but cleanup can fail. Monitor all of
-   these resources and charges. Review current
+3. This adds billable resources. Azure attempts to clean up the script's ACI,
+   but cleanup can fail. Monitor resources and charges. Review current
    regional prices and quotas, budget impact, storage and egress charges before
    enabling. Protected resources prevent accidental deletion but do not cap
    spending.
@@ -75,9 +82,13 @@ lab:bootstrapMarkerStorageAccount: <bootstrapMarkerStorageAccount>
 lab:bootstrapMarkerContainer: bootstrap-markers
 ```
 
-The path currently pins Talos and `talosctl` to `v1.15.0`; its client binary
-is downloaded from the official release and checked against the pinned
-checksum. Review the protected workflow preview before approving deployment.
+The path currently pins Talos and `talosctl` to `v1.15.0`. The runner downloads
+the public client from the official release, verifies its pinned checksum and
+uploads it to the existing public Talos image container. The script downloads
+it through the storage service endpoint and verifies the checksum again.
+The binary is public, not a credential; protect write access because corruption
+can block bootstrap. `lab:enableBootstrapEgress` must be unset or false.
+Review the protected workflow preview before approving deployment.
 The deployment orchestrator checks the Talos stack **before any updates** and
 refuses Azure mode if it finds an existing provider bootstrap resource or
 existing VMs without the Azure bootstrap deployment. The orchestrator also
@@ -101,11 +112,11 @@ the one-time guarantee. Marker retention, exclusive use of this procedure,
 state recovery and restoration of any missing deployment record must be
 verified before operating this in production.
 
-## Temporary egress recovery
+## Recovery from previously enabled egress
 
-If the Talos update failed, was interrupted, or the orchestrator reports
-cleanup failure, check the Azure Deployment Script and deployment operations
-and establish that no bootstrap execution is running before removing egress.
+If an earlier deployment left temporary NAT egress behind, check the Azure
+Deployment Script and deployment operations and establish that no bootstrap
+execution is running before removing it.
 Do not delete or alter the marker storage, and do not rerun bootstrap to clean
 up networking. Once the script is terminal, use the same infrastructure
 stack configuration and backend as the deployment, set

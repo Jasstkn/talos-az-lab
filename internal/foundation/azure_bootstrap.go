@@ -18,7 +18,8 @@ import (
 //go:embed etcd-bootstrap.sh
 var etcdBootstrapScript string
 
-const talosctl1150SHA256 = "609de34d0484df86edd70c75b6718e5de7260f11ca7b55cd68bc629d8fccd8da"
+const Talosctl1150SHA256 = "609de34d0484df86edd70c75b6718e5de7260f11ca7b55cd68bc629d8fccd8da"
+const Talosctl1150Blob = "talosctl-v1.15.0-linux-amd64"
 
 type AzureBootstrapArgs struct {
 	SubnetID             string
@@ -72,6 +73,7 @@ func azureBootstrapTemplate() map[string]any {
 			"location": map[string]any{"type": "string"}, "subnetId": map[string]any{"type": "string"},
 			"identityId": map[string]any{"type": "string"}, "scriptStorageAccount": map[string]any{"type": "string"},
 			"markerStorageAccount": map[string]any{"type": "string"},
+			"imageStorageAccount":  map[string]any{"type": "string"},
 			"container":            map[string]any{"type": "string"}, "controlPlaneIP": map[string]any{"type": "string"},
 			"talosConfig": map[string]any{"type": "secureString"}, "markerPrefix": map[string]any{"type": "secureString"},
 		},
@@ -93,9 +95,11 @@ func azureBootstrapTemplate() map[string]any {
 					env("TALOS_CONFIG", "talosConfig", true),
 					env("BOOTSTRAP_PREFIX", "markerPrefix", true),
 					env("BOOTSTRAP_STORAGE_ACCOUNT", "markerStorageAccount", false),
+					env("TALOS_IMAGE_STORAGE_ACCOUNT", "imageStorageAccount", false),
 					env("BOOTSTRAP_CONTAINER", "container", false),
 					env("CONTROL_PLANE_IP", "controlPlaneIP", false),
-					map[string]any{"name": "TALOSCTL_SHA256", "value": talosctl1150SHA256},
+					map[string]any{"name": "TALOSCTL_SHA256", "value": Talosctl1150SHA256},
+					map[string]any{"name": "TALOSCTL_BLOB", "value": Talosctl1150Blob},
 				},
 			},
 		}},
@@ -118,6 +122,7 @@ func createAzureBootstrap(ctx *pulumi.Context, a TalosArgs, controlPlane *comput
 		"identityId":           &resources.DeploymentParameterArgs{Value: pulumi.String(a.AzureBootstrap.IdentityID)},
 		"scriptStorageAccount": &resources.DeploymentParameterArgs{Value: pulumi.String(a.AzureBootstrap.ScriptStorageAccount)},
 		"markerStorageAccount": &resources.DeploymentParameterArgs{Value: pulumi.String(a.AzureBootstrap.MarkerStorageAccount)},
+		"imageStorageAccount":  &resources.DeploymentParameterArgs{Value: pulumi.String(TalosImageStorageName(a.SubscriptionID, a.Lab.Name))},
 		"container":            &resources.DeploymentParameterArgs{Value: pulumi.String(a.AzureBootstrap.Container)},
 		"controlPlaneIP":       &resources.DeploymentParameterArgs{Value: pulumi.String(a.Lab.ControlPlaneIP)},
 		"talosConfig":          &resources.DeploymentParameterArgs{Value: pulumi.ToSecret(clientConfig)},
