@@ -65,6 +65,10 @@ deploy Azure resources or alter the tailnet before approval.
   identity, manual role assignment and cost prerequisites. The storage-backed
   no-NAT variant was tested on a fresh cluster but is experimental because
   Microsoft's documented ACI outbound configuration requires NAT.
+- Before using [cluster-only teardown](cluster-teardown.md), review its
+  destructive scope, independent backups and manually granted platform
+  state/key permissions. A fresh cluster requires
+  Azure-side bootstrap prerequisites and a new platform installation.
 - For the future Azure management router, register a single-tenant Entra
   audience application **and service principal**, set
   `api.requestedAccessTokenVersion` to 2, and configure Tailscale federation

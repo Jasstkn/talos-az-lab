@@ -98,6 +98,15 @@ func TestDeployRejectsMismatchedScopesBeforeRunning(t *testing.T) {
 	if err == nil || run {
 		t.Fatal("mismatched federation scope must fail before invoking Pulumi")
 	}
+
+}
+
+func TestNormalDeployRejectsClusterSecretDeletion(t *testing.T) {
+	s := talosSettings(t)
+	s.TalosConfig += "  lab:deleteClusterSecrets: \"true\"\n"
+	if err := s.Validate(); err == nil {
+		t.Fatal("normal deployment must reject cluster secret deletion")
+	}
 }
 
 func TestDeployRejectsMismatchedRepositoryIDs(t *testing.T) {
