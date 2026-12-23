@@ -34,10 +34,12 @@ appear as the router, so restrictive Tailscale grants are essential.
 1. **Official Talos provider:** Pulumi's
    [Terraform provider bridge](https://www.pulumi.com/docs/iac/concepts/providers/any-terraform-provider/)
    supports Go. With Pulumi 3.282.0, `pulumi package add terraform-provider
-   siderolabs/talos 0.12.0 --language go` generated a Go SDK and it compiled.
-   The [provider](https://github.com/siderolabs/terraform-provider-talos/tree/v0.12.0/docs)
+   siderolabs/talos 0.13.0-beta.1 --language go` generated a Go SDK and it compiled.
+   The [provider](https://github.com/siderolabs/terraform-provider-talos/tree/v0.13.0-beta.1/docs)
    supplies machine secrets/configuration, machine, bootstrap, cluster,
-   kubeconfig and health resources/data sources. Lifecycle operations, Pulumi
+   kubeconfig and health resources/data sources. This version is a prerelease;
+   Talos 1.15 configuration generation has been tested locally, but its full
+   lifecycle and Azure integration have not. Lifecycle operations, Pulumi
    secrets propagation, write-only and ephemeral behavior through the bridge
    remain **unverified**. Do not equate generation with working lifecycle
    support. Pin both the bridge and provider, and review provider provenance
@@ -51,9 +53,11 @@ appear as the router, so restrictive Tailscale grants are essential.
    storage account stages the public upstream VHD as a page blob for Azure's
    managed-image API. Azure data-plane RBAC is a manual prerequisite. Nodes
    are still gated by `lab:enableTalosNodes` and protected deployment approval.
-   This does **not** perform the one-time etcd bootstrap or install Cilium.
-   The separate [Cilium platform stack](cilium.md) is not deployed or wired
-   into the workflow. See the
+   A separately gated protected resource can perform one-time etcd bootstrap
+   from a runner with private Talos API access; it does not install Cilium.
+   The workflow lacks that private access. The separate
+   [Cilium platform stack](cilium.md) is not deployed or wired into the
+   workflow. See the
    [first-boot design and threat model](talos-bootstrap.md).
 3. **Router:** Tailscale [documents](https://tailscale.com/docs/features/workload-identity-federation)
    Azure managed-identity discovery on clients >=1.106.0. Tenant audience app,
@@ -96,8 +100,8 @@ appear as the router, so restrictive Tailscale grants are essential.
 4. Implement an independent temporary router using short-lived WIF; prove
    enrollment, route authorization, UDP/relay and removal.
 5. After explicit approval, validate first-boot custom-data exposure,
-   persistent secret handling and node boot with a disposable node. Implement
-   a separately gated one-time etcd bootstrap, Cilium, health and upgrade gates.
+   persistent secret handling and node boot. Verify the separately gated
+   one-time etcd bootstrap, Cilium, health and upgrade gates.
 6. Install pinned Cilium and Tailscale Operator, scope RBAC/grants and test
    private access, DNS, services and unauthorized users. Remove the router.
 7. Implement protected OIDC deployments, trusted previews, stack isolation,

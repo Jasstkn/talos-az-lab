@@ -900,6 +900,3378 @@ func (o ClusterKubeconfigTimeoutsPtrOutput) Update() pulumi.StringPtrOutput {
 	}).(pulumi.StringPtrOutput)
 }
 
+type ClusterMachineSecrets struct {
+	// The certs for the talos kubernetes cluster
+	Certs ClusterMachineSecretsCerts `pulumi:"certs"`
+	// The cluster secrets
+	Cluster ClusterMachineSecretsCluster `pulumi:"cluster"`
+	// The secrets for the talos kubernetes cluster
+	Secrets ClusterMachineSecretsSecrets `pulumi:"secrets"`
+	// The trustd info for the talos kubernetes cluster
+	Trustdinfo ClusterMachineSecretsTrustdinfo `pulumi:"trustdinfo"`
+}
+
+// ClusterMachineSecretsInput is an input type that accepts ClusterMachineSecretsArgs and ClusterMachineSecretsOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsInput` via:
+//
+//	ClusterMachineSecretsArgs{...}
+type ClusterMachineSecretsInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsOutput() ClusterMachineSecretsOutput
+	ToClusterMachineSecretsOutputWithContext(context.Context) ClusterMachineSecretsOutput
+}
+
+type ClusterMachineSecretsArgs struct {
+	// The certs for the talos kubernetes cluster
+	Certs ClusterMachineSecretsCertsInput `pulumi:"certs"`
+	// The cluster secrets
+	Cluster ClusterMachineSecretsClusterInput `pulumi:"cluster"`
+	// The secrets for the talos kubernetes cluster
+	Secrets ClusterMachineSecretsSecretsInput `pulumi:"secrets"`
+	// The trustd info for the talos kubernetes cluster
+	Trustdinfo ClusterMachineSecretsTrustdinfoInput `pulumi:"trustdinfo"`
+}
+
+func (ClusterMachineSecretsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecrets)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsArgs) ToClusterMachineSecretsOutput() ClusterMachineSecretsOutput {
+	return i.ToClusterMachineSecretsOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsArgs) ToClusterMachineSecretsOutputWithContext(ctx context.Context) ClusterMachineSecretsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsOutput)
+}
+
+func (i ClusterMachineSecretsArgs) ToClusterMachineSecretsPtrOutput() ClusterMachineSecretsPtrOutput {
+	return i.ToClusterMachineSecretsPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsArgs) ToClusterMachineSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsOutput).ToClusterMachineSecretsPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsPtrInput is an input type that accepts ClusterMachineSecretsArgs, ClusterMachineSecretsPtr and ClusterMachineSecretsPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsPtrInput` via:
+//
+//	        ClusterMachineSecretsArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsPtrOutput() ClusterMachineSecretsPtrOutput
+	ToClusterMachineSecretsPtrOutputWithContext(context.Context) ClusterMachineSecretsPtrOutput
+}
+
+type clusterMachineSecretsPtrType ClusterMachineSecretsArgs
+
+func ClusterMachineSecretsPtr(v *ClusterMachineSecretsArgs) ClusterMachineSecretsPtrInput {
+	return (*clusterMachineSecretsPtrType)(v)
+}
+
+func (*clusterMachineSecretsPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecrets)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsPtrType) ToClusterMachineSecretsPtrOutput() ClusterMachineSecretsPtrOutput {
+	return i.ToClusterMachineSecretsPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsPtrType) ToClusterMachineSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsPtrOutput)
+}
+
+type ClusterMachineSecretsOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecrets)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsOutput) ToClusterMachineSecretsOutput() ClusterMachineSecretsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsOutput) ToClusterMachineSecretsOutputWithContext(ctx context.Context) ClusterMachineSecretsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsOutput) ToClusterMachineSecretsPtrOutput() ClusterMachineSecretsPtrOutput {
+	return o.ToClusterMachineSecretsPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsOutput) ToClusterMachineSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecrets) *ClusterMachineSecrets {
+		return &v
+	}).(ClusterMachineSecretsPtrOutput)
+}
+
+// The certs for the talos kubernetes cluster
+func (o ClusterMachineSecretsOutput) Certs() ClusterMachineSecretsCertsOutput {
+	return o.ApplyT(func(v ClusterMachineSecrets) ClusterMachineSecretsCerts { return v.Certs }).(ClusterMachineSecretsCertsOutput)
+}
+
+// The cluster secrets
+func (o ClusterMachineSecretsOutput) Cluster() ClusterMachineSecretsClusterOutput {
+	return o.ApplyT(func(v ClusterMachineSecrets) ClusterMachineSecretsCluster { return v.Cluster }).(ClusterMachineSecretsClusterOutput)
+}
+
+// The secrets for the talos kubernetes cluster
+func (o ClusterMachineSecretsOutput) Secrets() ClusterMachineSecretsSecretsOutput {
+	return o.ApplyT(func(v ClusterMachineSecrets) ClusterMachineSecretsSecrets { return v.Secrets }).(ClusterMachineSecretsSecretsOutput)
+}
+
+// The trustd info for the talos kubernetes cluster
+func (o ClusterMachineSecretsOutput) Trustdinfo() ClusterMachineSecretsTrustdinfoOutput {
+	return o.ApplyT(func(v ClusterMachineSecrets) ClusterMachineSecretsTrustdinfo { return v.Trustdinfo }).(ClusterMachineSecretsTrustdinfoOutput)
+}
+
+type ClusterMachineSecretsPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecrets)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsPtrOutput) ToClusterMachineSecretsPtrOutput() ClusterMachineSecretsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsPtrOutput) ToClusterMachineSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsPtrOutput) Elem() ClusterMachineSecretsOutput {
+	return o.ApplyT(func(v *ClusterMachineSecrets) ClusterMachineSecrets {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecrets
+		return ret
+	}).(ClusterMachineSecretsOutput)
+}
+
+// The certs for the talos kubernetes cluster
+func (o ClusterMachineSecretsPtrOutput) Certs() ClusterMachineSecretsCertsPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecrets) *ClusterMachineSecretsCerts {
+		if v == nil {
+			return nil
+		}
+		return &v.Certs
+	}).(ClusterMachineSecretsCertsPtrOutput)
+}
+
+// The cluster secrets
+func (o ClusterMachineSecretsPtrOutput) Cluster() ClusterMachineSecretsClusterPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecrets) *ClusterMachineSecretsCluster {
+		if v == nil {
+			return nil
+		}
+		return &v.Cluster
+	}).(ClusterMachineSecretsClusterPtrOutput)
+}
+
+// The secrets for the talos kubernetes cluster
+func (o ClusterMachineSecretsPtrOutput) Secrets() ClusterMachineSecretsSecretsPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecrets) *ClusterMachineSecretsSecrets {
+		if v == nil {
+			return nil
+		}
+		return &v.Secrets
+	}).(ClusterMachineSecretsSecretsPtrOutput)
+}
+
+// The trustd info for the talos kubernetes cluster
+func (o ClusterMachineSecretsPtrOutput) Trustdinfo() ClusterMachineSecretsTrustdinfoPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecrets) *ClusterMachineSecretsTrustdinfo {
+		if v == nil {
+			return nil
+		}
+		return &v.Trustdinfo
+	}).(ClusterMachineSecretsTrustdinfoPtrOutput)
+}
+
+type ClusterMachineSecretsCerts struct {
+	// The etcd CA
+	Etcd ClusterMachineSecretsCertsEtcd `pulumi:"etcd"`
+	// The Kubernetes CA
+	K8s ClusterMachineSecretsCertsK8s `pulumi:"k8s"`
+	// The Kubernetes aggregator CA
+	K8sAggregator ClusterMachineSecretsCertsK8sAggregator `pulumi:"k8sAggregator"`
+	// The Kubernetes service account key
+	K8sServiceaccount ClusterMachineSecretsCertsK8sServiceaccount `pulumi:"k8sServiceaccount"`
+	// The Talos OS CA
+	Os ClusterMachineSecretsCertsOs `pulumi:"os"`
+}
+
+// ClusterMachineSecretsCertsInput is an input type that accepts ClusterMachineSecretsCertsArgs and ClusterMachineSecretsCertsOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsInput` via:
+//
+//	ClusterMachineSecretsCertsArgs{...}
+type ClusterMachineSecretsCertsInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsOutput() ClusterMachineSecretsCertsOutput
+	ToClusterMachineSecretsCertsOutputWithContext(context.Context) ClusterMachineSecretsCertsOutput
+}
+
+type ClusterMachineSecretsCertsArgs struct {
+	// The etcd CA
+	Etcd ClusterMachineSecretsCertsEtcdInput `pulumi:"etcd"`
+	// The Kubernetes CA
+	K8s ClusterMachineSecretsCertsK8sInput `pulumi:"k8s"`
+	// The Kubernetes aggregator CA
+	K8sAggregator ClusterMachineSecretsCertsK8sAggregatorInput `pulumi:"k8sAggregator"`
+	// The Kubernetes service account key
+	K8sServiceaccount ClusterMachineSecretsCertsK8sServiceaccountInput `pulumi:"k8sServiceaccount"`
+	// The Talos OS CA
+	Os ClusterMachineSecretsCertsOsInput `pulumi:"os"`
+}
+
+func (ClusterMachineSecretsCertsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCerts)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsCertsArgs) ToClusterMachineSecretsCertsOutput() ClusterMachineSecretsCertsOutput {
+	return i.ToClusterMachineSecretsCertsOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsArgs) ToClusterMachineSecretsCertsOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsOutput)
+}
+
+func (i ClusterMachineSecretsCertsArgs) ToClusterMachineSecretsCertsPtrOutput() ClusterMachineSecretsCertsPtrOutput {
+	return i.ToClusterMachineSecretsCertsPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsArgs) ToClusterMachineSecretsCertsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsOutput).ToClusterMachineSecretsCertsPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsCertsPtrInput is an input type that accepts ClusterMachineSecretsCertsArgs, ClusterMachineSecretsCertsPtr and ClusterMachineSecretsCertsPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsPtrInput` via:
+//
+//	        ClusterMachineSecretsCertsArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsCertsPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsPtrOutput() ClusterMachineSecretsCertsPtrOutput
+	ToClusterMachineSecretsCertsPtrOutputWithContext(context.Context) ClusterMachineSecretsCertsPtrOutput
+}
+
+type clusterMachineSecretsCertsPtrType ClusterMachineSecretsCertsArgs
+
+func ClusterMachineSecretsCertsPtr(v *ClusterMachineSecretsCertsArgs) ClusterMachineSecretsCertsPtrInput {
+	return (*clusterMachineSecretsCertsPtrType)(v)
+}
+
+func (*clusterMachineSecretsCertsPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCerts)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsCertsPtrType) ToClusterMachineSecretsCertsPtrOutput() ClusterMachineSecretsCertsPtrOutput {
+	return i.ToClusterMachineSecretsCertsPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsCertsPtrType) ToClusterMachineSecretsCertsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsPtrOutput)
+}
+
+type ClusterMachineSecretsCertsOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCerts)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsOutput) ToClusterMachineSecretsCertsOutput() ClusterMachineSecretsCertsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsOutput) ToClusterMachineSecretsCertsOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsOutput) ToClusterMachineSecretsCertsPtrOutput() ClusterMachineSecretsCertsPtrOutput {
+	return o.ToClusterMachineSecretsCertsPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsCertsOutput) ToClusterMachineSecretsCertsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsCerts) *ClusterMachineSecretsCerts {
+		return &v
+	}).(ClusterMachineSecretsCertsPtrOutput)
+}
+
+// The etcd CA
+func (o ClusterMachineSecretsCertsOutput) Etcd() ClusterMachineSecretsCertsEtcdOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCerts) ClusterMachineSecretsCertsEtcd { return v.Etcd }).(ClusterMachineSecretsCertsEtcdOutput)
+}
+
+// The Kubernetes CA
+func (o ClusterMachineSecretsCertsOutput) K8s() ClusterMachineSecretsCertsK8sOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCerts) ClusterMachineSecretsCertsK8s { return v.K8s }).(ClusterMachineSecretsCertsK8sOutput)
+}
+
+// The Kubernetes aggregator CA
+func (o ClusterMachineSecretsCertsOutput) K8sAggregator() ClusterMachineSecretsCertsK8sAggregatorOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCerts) ClusterMachineSecretsCertsK8sAggregator { return v.K8sAggregator }).(ClusterMachineSecretsCertsK8sAggregatorOutput)
+}
+
+// The Kubernetes service account key
+func (o ClusterMachineSecretsCertsOutput) K8sServiceaccount() ClusterMachineSecretsCertsK8sServiceaccountOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCerts) ClusterMachineSecretsCertsK8sServiceaccount {
+		return v.K8sServiceaccount
+	}).(ClusterMachineSecretsCertsK8sServiceaccountOutput)
+}
+
+// The Talos OS CA
+func (o ClusterMachineSecretsCertsOutput) Os() ClusterMachineSecretsCertsOsOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCerts) ClusterMachineSecretsCertsOs { return v.Os }).(ClusterMachineSecretsCertsOsOutput)
+}
+
+type ClusterMachineSecretsCertsPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCerts)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsPtrOutput) ToClusterMachineSecretsCertsPtrOutput() ClusterMachineSecretsCertsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsPtrOutput) ToClusterMachineSecretsCertsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsPtrOutput) Elem() ClusterMachineSecretsCertsOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCerts) ClusterMachineSecretsCerts {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsCerts
+		return ret
+	}).(ClusterMachineSecretsCertsOutput)
+}
+
+// The etcd CA
+func (o ClusterMachineSecretsCertsPtrOutput) Etcd() ClusterMachineSecretsCertsEtcdPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCerts) *ClusterMachineSecretsCertsEtcd {
+		if v == nil {
+			return nil
+		}
+		return &v.Etcd
+	}).(ClusterMachineSecretsCertsEtcdPtrOutput)
+}
+
+// The Kubernetes CA
+func (o ClusterMachineSecretsCertsPtrOutput) K8s() ClusterMachineSecretsCertsK8sPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCerts) *ClusterMachineSecretsCertsK8s {
+		if v == nil {
+			return nil
+		}
+		return &v.K8s
+	}).(ClusterMachineSecretsCertsK8sPtrOutput)
+}
+
+// The Kubernetes aggregator CA
+func (o ClusterMachineSecretsCertsPtrOutput) K8sAggregator() ClusterMachineSecretsCertsK8sAggregatorPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCerts) *ClusterMachineSecretsCertsK8sAggregator {
+		if v == nil {
+			return nil
+		}
+		return &v.K8sAggregator
+	}).(ClusterMachineSecretsCertsK8sAggregatorPtrOutput)
+}
+
+// The Kubernetes service account key
+func (o ClusterMachineSecretsCertsPtrOutput) K8sServiceaccount() ClusterMachineSecretsCertsK8sServiceaccountPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCerts) *ClusterMachineSecretsCertsK8sServiceaccount {
+		if v == nil {
+			return nil
+		}
+		return &v.K8sServiceaccount
+	}).(ClusterMachineSecretsCertsK8sServiceaccountPtrOutput)
+}
+
+// The Talos OS CA
+func (o ClusterMachineSecretsCertsPtrOutput) Os() ClusterMachineSecretsCertsOsPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCerts) *ClusterMachineSecretsCertsOs {
+		if v == nil {
+			return nil
+		}
+		return &v.Os
+	}).(ClusterMachineSecretsCertsOsPtrOutput)
+}
+
+type ClusterMachineSecretsCertsEtcd struct {
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert string `pulumi:"cert"`
+	// The key, PEM encoded and then base64 encoded.
+	Key string `pulumi:"key"`
+}
+
+// ClusterMachineSecretsCertsEtcdInput is an input type that accepts ClusterMachineSecretsCertsEtcdArgs and ClusterMachineSecretsCertsEtcdOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsEtcdInput` via:
+//
+//	ClusterMachineSecretsCertsEtcdArgs{...}
+type ClusterMachineSecretsCertsEtcdInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsEtcdOutput() ClusterMachineSecretsCertsEtcdOutput
+	ToClusterMachineSecretsCertsEtcdOutputWithContext(context.Context) ClusterMachineSecretsCertsEtcdOutput
+}
+
+type ClusterMachineSecretsCertsEtcdArgs struct {
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert pulumi.StringInput `pulumi:"cert"`
+	// The key, PEM encoded and then base64 encoded.
+	Key pulumi.StringInput `pulumi:"key"`
+}
+
+func (ClusterMachineSecretsCertsEtcdArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCertsEtcd)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsCertsEtcdArgs) ToClusterMachineSecretsCertsEtcdOutput() ClusterMachineSecretsCertsEtcdOutput {
+	return i.ToClusterMachineSecretsCertsEtcdOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsEtcdArgs) ToClusterMachineSecretsCertsEtcdOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsEtcdOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsEtcdOutput)
+}
+
+func (i ClusterMachineSecretsCertsEtcdArgs) ToClusterMachineSecretsCertsEtcdPtrOutput() ClusterMachineSecretsCertsEtcdPtrOutput {
+	return i.ToClusterMachineSecretsCertsEtcdPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsEtcdArgs) ToClusterMachineSecretsCertsEtcdPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsEtcdPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsEtcdOutput).ToClusterMachineSecretsCertsEtcdPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsCertsEtcdPtrInput is an input type that accepts ClusterMachineSecretsCertsEtcdArgs, ClusterMachineSecretsCertsEtcdPtr and ClusterMachineSecretsCertsEtcdPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsEtcdPtrInput` via:
+//
+//	        ClusterMachineSecretsCertsEtcdArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsCertsEtcdPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsEtcdPtrOutput() ClusterMachineSecretsCertsEtcdPtrOutput
+	ToClusterMachineSecretsCertsEtcdPtrOutputWithContext(context.Context) ClusterMachineSecretsCertsEtcdPtrOutput
+}
+
+type clusterMachineSecretsCertsEtcdPtrType ClusterMachineSecretsCertsEtcdArgs
+
+func ClusterMachineSecretsCertsEtcdPtr(v *ClusterMachineSecretsCertsEtcdArgs) ClusterMachineSecretsCertsEtcdPtrInput {
+	return (*clusterMachineSecretsCertsEtcdPtrType)(v)
+}
+
+func (*clusterMachineSecretsCertsEtcdPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCertsEtcd)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsCertsEtcdPtrType) ToClusterMachineSecretsCertsEtcdPtrOutput() ClusterMachineSecretsCertsEtcdPtrOutput {
+	return i.ToClusterMachineSecretsCertsEtcdPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsCertsEtcdPtrType) ToClusterMachineSecretsCertsEtcdPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsEtcdPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsEtcdPtrOutput)
+}
+
+type ClusterMachineSecretsCertsEtcdOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsEtcdOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCertsEtcd)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsEtcdOutput) ToClusterMachineSecretsCertsEtcdOutput() ClusterMachineSecretsCertsEtcdOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsEtcdOutput) ToClusterMachineSecretsCertsEtcdOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsEtcdOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsEtcdOutput) ToClusterMachineSecretsCertsEtcdPtrOutput() ClusterMachineSecretsCertsEtcdPtrOutput {
+	return o.ToClusterMachineSecretsCertsEtcdPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsCertsEtcdOutput) ToClusterMachineSecretsCertsEtcdPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsEtcdPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsCertsEtcd) *ClusterMachineSecretsCertsEtcd {
+		return &v
+	}).(ClusterMachineSecretsCertsEtcdPtrOutput)
+}
+
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsEtcdOutput) Cert() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCertsEtcd) string { return v.Cert }).(pulumi.StringOutput)
+}
+
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsEtcdOutput) Key() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCertsEtcd) string { return v.Key }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsCertsEtcdPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsEtcdPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCertsEtcd)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsEtcdPtrOutput) ToClusterMachineSecretsCertsEtcdPtrOutput() ClusterMachineSecretsCertsEtcdPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsEtcdPtrOutput) ToClusterMachineSecretsCertsEtcdPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsEtcdPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsEtcdPtrOutput) Elem() ClusterMachineSecretsCertsEtcdOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsEtcd) ClusterMachineSecretsCertsEtcd {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsCertsEtcd
+		return ret
+	}).(ClusterMachineSecretsCertsEtcdOutput)
+}
+
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsEtcdPtrOutput) Cert() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsEtcd) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Cert
+	}).(pulumi.StringPtrOutput)
+}
+
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsEtcdPtrOutput) Key() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsEtcd) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Key
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsCertsK8s struct {
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert string `pulumi:"cert"`
+	// The key, PEM encoded and then base64 encoded.
+	Key string `pulumi:"key"`
+}
+
+// ClusterMachineSecretsCertsK8sInput is an input type that accepts ClusterMachineSecretsCertsK8sArgs and ClusterMachineSecretsCertsK8sOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsK8sInput` via:
+//
+//	ClusterMachineSecretsCertsK8sArgs{...}
+type ClusterMachineSecretsCertsK8sInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsK8sOutput() ClusterMachineSecretsCertsK8sOutput
+	ToClusterMachineSecretsCertsK8sOutputWithContext(context.Context) ClusterMachineSecretsCertsK8sOutput
+}
+
+type ClusterMachineSecretsCertsK8sArgs struct {
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert pulumi.StringInput `pulumi:"cert"`
+	// The key, PEM encoded and then base64 encoded.
+	Key pulumi.StringInput `pulumi:"key"`
+}
+
+func (ClusterMachineSecretsCertsK8sArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCertsK8s)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsCertsK8sArgs) ToClusterMachineSecretsCertsK8sOutput() ClusterMachineSecretsCertsK8sOutput {
+	return i.ToClusterMachineSecretsCertsK8sOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsK8sArgs) ToClusterMachineSecretsCertsK8sOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsK8sOutput)
+}
+
+func (i ClusterMachineSecretsCertsK8sArgs) ToClusterMachineSecretsCertsK8sPtrOutput() ClusterMachineSecretsCertsK8sPtrOutput {
+	return i.ToClusterMachineSecretsCertsK8sPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsK8sArgs) ToClusterMachineSecretsCertsK8sPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsK8sOutput).ToClusterMachineSecretsCertsK8sPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsCertsK8sPtrInput is an input type that accepts ClusterMachineSecretsCertsK8sArgs, ClusterMachineSecretsCertsK8sPtr and ClusterMachineSecretsCertsK8sPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsK8sPtrInput` via:
+//
+//	        ClusterMachineSecretsCertsK8sArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsCertsK8sPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsK8sPtrOutput() ClusterMachineSecretsCertsK8sPtrOutput
+	ToClusterMachineSecretsCertsK8sPtrOutputWithContext(context.Context) ClusterMachineSecretsCertsK8sPtrOutput
+}
+
+type clusterMachineSecretsCertsK8sPtrType ClusterMachineSecretsCertsK8sArgs
+
+func ClusterMachineSecretsCertsK8sPtr(v *ClusterMachineSecretsCertsK8sArgs) ClusterMachineSecretsCertsK8sPtrInput {
+	return (*clusterMachineSecretsCertsK8sPtrType)(v)
+}
+
+func (*clusterMachineSecretsCertsK8sPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCertsK8s)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsCertsK8sPtrType) ToClusterMachineSecretsCertsK8sPtrOutput() ClusterMachineSecretsCertsK8sPtrOutput {
+	return i.ToClusterMachineSecretsCertsK8sPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsCertsK8sPtrType) ToClusterMachineSecretsCertsK8sPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsK8sPtrOutput)
+}
+
+type ClusterMachineSecretsCertsK8sOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsK8sOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCertsK8s)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsK8sOutput) ToClusterMachineSecretsCertsK8sOutput() ClusterMachineSecretsCertsK8sOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sOutput) ToClusterMachineSecretsCertsK8sOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sOutput) ToClusterMachineSecretsCertsK8sPtrOutput() ClusterMachineSecretsCertsK8sPtrOutput {
+	return o.ToClusterMachineSecretsCertsK8sPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsCertsK8sOutput) ToClusterMachineSecretsCertsK8sPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsCertsK8s) *ClusterMachineSecretsCertsK8s {
+		return &v
+	}).(ClusterMachineSecretsCertsK8sPtrOutput)
+}
+
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsK8sOutput) Cert() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCertsK8s) string { return v.Cert }).(pulumi.StringOutput)
+}
+
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsK8sOutput) Key() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCertsK8s) string { return v.Key }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsCertsK8sPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsK8sPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCertsK8s)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsK8sPtrOutput) ToClusterMachineSecretsCertsK8sPtrOutput() ClusterMachineSecretsCertsK8sPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sPtrOutput) ToClusterMachineSecretsCertsK8sPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sPtrOutput) Elem() ClusterMachineSecretsCertsK8sOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsK8s) ClusterMachineSecretsCertsK8s {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsCertsK8s
+		return ret
+	}).(ClusterMachineSecretsCertsK8sOutput)
+}
+
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsK8sPtrOutput) Cert() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsK8s) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Cert
+	}).(pulumi.StringPtrOutput)
+}
+
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsK8sPtrOutput) Key() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsK8s) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Key
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsCertsK8sAggregator struct {
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert string `pulumi:"cert"`
+	// The key, PEM encoded and then base64 encoded.
+	Key string `pulumi:"key"`
+}
+
+// ClusterMachineSecretsCertsK8sAggregatorInput is an input type that accepts ClusterMachineSecretsCertsK8sAggregatorArgs and ClusterMachineSecretsCertsK8sAggregatorOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsK8sAggregatorInput` via:
+//
+//	ClusterMachineSecretsCertsK8sAggregatorArgs{...}
+type ClusterMachineSecretsCertsK8sAggregatorInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsK8sAggregatorOutput() ClusterMachineSecretsCertsK8sAggregatorOutput
+	ToClusterMachineSecretsCertsK8sAggregatorOutputWithContext(context.Context) ClusterMachineSecretsCertsK8sAggregatorOutput
+}
+
+type ClusterMachineSecretsCertsK8sAggregatorArgs struct {
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert pulumi.StringInput `pulumi:"cert"`
+	// The key, PEM encoded and then base64 encoded.
+	Key pulumi.StringInput `pulumi:"key"`
+}
+
+func (ClusterMachineSecretsCertsK8sAggregatorArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCertsK8sAggregator)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsCertsK8sAggregatorArgs) ToClusterMachineSecretsCertsK8sAggregatorOutput() ClusterMachineSecretsCertsK8sAggregatorOutput {
+	return i.ToClusterMachineSecretsCertsK8sAggregatorOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsK8sAggregatorArgs) ToClusterMachineSecretsCertsK8sAggregatorOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sAggregatorOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsK8sAggregatorOutput)
+}
+
+func (i ClusterMachineSecretsCertsK8sAggregatorArgs) ToClusterMachineSecretsCertsK8sAggregatorPtrOutput() ClusterMachineSecretsCertsK8sAggregatorPtrOutput {
+	return i.ToClusterMachineSecretsCertsK8sAggregatorPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsK8sAggregatorArgs) ToClusterMachineSecretsCertsK8sAggregatorPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sAggregatorPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsK8sAggregatorOutput).ToClusterMachineSecretsCertsK8sAggregatorPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsCertsK8sAggregatorPtrInput is an input type that accepts ClusterMachineSecretsCertsK8sAggregatorArgs, ClusterMachineSecretsCertsK8sAggregatorPtr and ClusterMachineSecretsCertsK8sAggregatorPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsK8sAggregatorPtrInput` via:
+//
+//	        ClusterMachineSecretsCertsK8sAggregatorArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsCertsK8sAggregatorPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsK8sAggregatorPtrOutput() ClusterMachineSecretsCertsK8sAggregatorPtrOutput
+	ToClusterMachineSecretsCertsK8sAggregatorPtrOutputWithContext(context.Context) ClusterMachineSecretsCertsK8sAggregatorPtrOutput
+}
+
+type clusterMachineSecretsCertsK8sAggregatorPtrType ClusterMachineSecretsCertsK8sAggregatorArgs
+
+func ClusterMachineSecretsCertsK8sAggregatorPtr(v *ClusterMachineSecretsCertsK8sAggregatorArgs) ClusterMachineSecretsCertsK8sAggregatorPtrInput {
+	return (*clusterMachineSecretsCertsK8sAggregatorPtrType)(v)
+}
+
+func (*clusterMachineSecretsCertsK8sAggregatorPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCertsK8sAggregator)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsCertsK8sAggregatorPtrType) ToClusterMachineSecretsCertsK8sAggregatorPtrOutput() ClusterMachineSecretsCertsK8sAggregatorPtrOutput {
+	return i.ToClusterMachineSecretsCertsK8sAggregatorPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsCertsK8sAggregatorPtrType) ToClusterMachineSecretsCertsK8sAggregatorPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sAggregatorPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsK8sAggregatorPtrOutput)
+}
+
+type ClusterMachineSecretsCertsK8sAggregatorOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsK8sAggregatorOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCertsK8sAggregator)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsK8sAggregatorOutput) ToClusterMachineSecretsCertsK8sAggregatorOutput() ClusterMachineSecretsCertsK8sAggregatorOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sAggregatorOutput) ToClusterMachineSecretsCertsK8sAggregatorOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sAggregatorOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sAggregatorOutput) ToClusterMachineSecretsCertsK8sAggregatorPtrOutput() ClusterMachineSecretsCertsK8sAggregatorPtrOutput {
+	return o.ToClusterMachineSecretsCertsK8sAggregatorPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsCertsK8sAggregatorOutput) ToClusterMachineSecretsCertsK8sAggregatorPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sAggregatorPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsCertsK8sAggregator) *ClusterMachineSecretsCertsK8sAggregator {
+		return &v
+	}).(ClusterMachineSecretsCertsK8sAggregatorPtrOutput)
+}
+
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsK8sAggregatorOutput) Cert() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCertsK8sAggregator) string { return v.Cert }).(pulumi.StringOutput)
+}
+
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsK8sAggregatorOutput) Key() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCertsK8sAggregator) string { return v.Key }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsCertsK8sAggregatorPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsK8sAggregatorPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCertsK8sAggregator)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsK8sAggregatorPtrOutput) ToClusterMachineSecretsCertsK8sAggregatorPtrOutput() ClusterMachineSecretsCertsK8sAggregatorPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sAggregatorPtrOutput) ToClusterMachineSecretsCertsK8sAggregatorPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sAggregatorPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sAggregatorPtrOutput) Elem() ClusterMachineSecretsCertsK8sAggregatorOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsK8sAggregator) ClusterMachineSecretsCertsK8sAggregator {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsCertsK8sAggregator
+		return ret
+	}).(ClusterMachineSecretsCertsK8sAggregatorOutput)
+}
+
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsK8sAggregatorPtrOutput) Cert() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsK8sAggregator) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Cert
+	}).(pulumi.StringPtrOutput)
+}
+
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsK8sAggregatorPtrOutput) Key() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsK8sAggregator) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Key
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsCertsK8sServiceaccount struct {
+	// The key for the k8s service account
+	Key string `pulumi:"key"`
+}
+
+// ClusterMachineSecretsCertsK8sServiceaccountInput is an input type that accepts ClusterMachineSecretsCertsK8sServiceaccountArgs and ClusterMachineSecretsCertsK8sServiceaccountOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsK8sServiceaccountInput` via:
+//
+//	ClusterMachineSecretsCertsK8sServiceaccountArgs{...}
+type ClusterMachineSecretsCertsK8sServiceaccountInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsK8sServiceaccountOutput() ClusterMachineSecretsCertsK8sServiceaccountOutput
+	ToClusterMachineSecretsCertsK8sServiceaccountOutputWithContext(context.Context) ClusterMachineSecretsCertsK8sServiceaccountOutput
+}
+
+type ClusterMachineSecretsCertsK8sServiceaccountArgs struct {
+	// The key for the k8s service account
+	Key pulumi.StringInput `pulumi:"key"`
+}
+
+func (ClusterMachineSecretsCertsK8sServiceaccountArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCertsK8sServiceaccount)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsCertsK8sServiceaccountArgs) ToClusterMachineSecretsCertsK8sServiceaccountOutput() ClusterMachineSecretsCertsK8sServiceaccountOutput {
+	return i.ToClusterMachineSecretsCertsK8sServiceaccountOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsK8sServiceaccountArgs) ToClusterMachineSecretsCertsK8sServiceaccountOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sServiceaccountOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsK8sServiceaccountOutput)
+}
+
+func (i ClusterMachineSecretsCertsK8sServiceaccountArgs) ToClusterMachineSecretsCertsK8sServiceaccountPtrOutput() ClusterMachineSecretsCertsK8sServiceaccountPtrOutput {
+	return i.ToClusterMachineSecretsCertsK8sServiceaccountPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsK8sServiceaccountArgs) ToClusterMachineSecretsCertsK8sServiceaccountPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sServiceaccountPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsK8sServiceaccountOutput).ToClusterMachineSecretsCertsK8sServiceaccountPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsCertsK8sServiceaccountPtrInput is an input type that accepts ClusterMachineSecretsCertsK8sServiceaccountArgs, ClusterMachineSecretsCertsK8sServiceaccountPtr and ClusterMachineSecretsCertsK8sServiceaccountPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsK8sServiceaccountPtrInput` via:
+//
+//	        ClusterMachineSecretsCertsK8sServiceaccountArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsCertsK8sServiceaccountPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsK8sServiceaccountPtrOutput() ClusterMachineSecretsCertsK8sServiceaccountPtrOutput
+	ToClusterMachineSecretsCertsK8sServiceaccountPtrOutputWithContext(context.Context) ClusterMachineSecretsCertsK8sServiceaccountPtrOutput
+}
+
+type clusterMachineSecretsCertsK8sServiceaccountPtrType ClusterMachineSecretsCertsK8sServiceaccountArgs
+
+func ClusterMachineSecretsCertsK8sServiceaccountPtr(v *ClusterMachineSecretsCertsK8sServiceaccountArgs) ClusterMachineSecretsCertsK8sServiceaccountPtrInput {
+	return (*clusterMachineSecretsCertsK8sServiceaccountPtrType)(v)
+}
+
+func (*clusterMachineSecretsCertsK8sServiceaccountPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCertsK8sServiceaccount)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsCertsK8sServiceaccountPtrType) ToClusterMachineSecretsCertsK8sServiceaccountPtrOutput() ClusterMachineSecretsCertsK8sServiceaccountPtrOutput {
+	return i.ToClusterMachineSecretsCertsK8sServiceaccountPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsCertsK8sServiceaccountPtrType) ToClusterMachineSecretsCertsK8sServiceaccountPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sServiceaccountPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsK8sServiceaccountPtrOutput)
+}
+
+type ClusterMachineSecretsCertsK8sServiceaccountOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsK8sServiceaccountOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCertsK8sServiceaccount)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsK8sServiceaccountOutput) ToClusterMachineSecretsCertsK8sServiceaccountOutput() ClusterMachineSecretsCertsK8sServiceaccountOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sServiceaccountOutput) ToClusterMachineSecretsCertsK8sServiceaccountOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sServiceaccountOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sServiceaccountOutput) ToClusterMachineSecretsCertsK8sServiceaccountPtrOutput() ClusterMachineSecretsCertsK8sServiceaccountPtrOutput {
+	return o.ToClusterMachineSecretsCertsK8sServiceaccountPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsCertsK8sServiceaccountOutput) ToClusterMachineSecretsCertsK8sServiceaccountPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sServiceaccountPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsCertsK8sServiceaccount) *ClusterMachineSecretsCertsK8sServiceaccount {
+		return &v
+	}).(ClusterMachineSecretsCertsK8sServiceaccountPtrOutput)
+}
+
+// The key for the k8s service account
+func (o ClusterMachineSecretsCertsK8sServiceaccountOutput) Key() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCertsK8sServiceaccount) string { return v.Key }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsCertsK8sServiceaccountPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsK8sServiceaccountPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCertsK8sServiceaccount)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsK8sServiceaccountPtrOutput) ToClusterMachineSecretsCertsK8sServiceaccountPtrOutput() ClusterMachineSecretsCertsK8sServiceaccountPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sServiceaccountPtrOutput) ToClusterMachineSecretsCertsK8sServiceaccountPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsK8sServiceaccountPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsK8sServiceaccountPtrOutput) Elem() ClusterMachineSecretsCertsK8sServiceaccountOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsK8sServiceaccount) ClusterMachineSecretsCertsK8sServiceaccount {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsCertsK8sServiceaccount
+		return ret
+	}).(ClusterMachineSecretsCertsK8sServiceaccountOutput)
+}
+
+// The key for the k8s service account
+func (o ClusterMachineSecretsCertsK8sServiceaccountPtrOutput) Key() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsK8sServiceaccount) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Key
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsCertsOs struct {
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert string `pulumi:"cert"`
+	// The key, PEM encoded and then base64 encoded.
+	Key string `pulumi:"key"`
+}
+
+// ClusterMachineSecretsCertsOsInput is an input type that accepts ClusterMachineSecretsCertsOsArgs and ClusterMachineSecretsCertsOsOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsOsInput` via:
+//
+//	ClusterMachineSecretsCertsOsArgs{...}
+type ClusterMachineSecretsCertsOsInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsOsOutput() ClusterMachineSecretsCertsOsOutput
+	ToClusterMachineSecretsCertsOsOutputWithContext(context.Context) ClusterMachineSecretsCertsOsOutput
+}
+
+type ClusterMachineSecretsCertsOsArgs struct {
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert pulumi.StringInput `pulumi:"cert"`
+	// The key, PEM encoded and then base64 encoded.
+	Key pulumi.StringInput `pulumi:"key"`
+}
+
+func (ClusterMachineSecretsCertsOsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCertsOs)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsCertsOsArgs) ToClusterMachineSecretsCertsOsOutput() ClusterMachineSecretsCertsOsOutput {
+	return i.ToClusterMachineSecretsCertsOsOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsOsArgs) ToClusterMachineSecretsCertsOsOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsOsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsOsOutput)
+}
+
+func (i ClusterMachineSecretsCertsOsArgs) ToClusterMachineSecretsCertsOsPtrOutput() ClusterMachineSecretsCertsOsPtrOutput {
+	return i.ToClusterMachineSecretsCertsOsPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsCertsOsArgs) ToClusterMachineSecretsCertsOsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsOsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsOsOutput).ToClusterMachineSecretsCertsOsPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsCertsOsPtrInput is an input type that accepts ClusterMachineSecretsCertsOsArgs, ClusterMachineSecretsCertsOsPtr and ClusterMachineSecretsCertsOsPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsCertsOsPtrInput` via:
+//
+//	        ClusterMachineSecretsCertsOsArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsCertsOsPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsCertsOsPtrOutput() ClusterMachineSecretsCertsOsPtrOutput
+	ToClusterMachineSecretsCertsOsPtrOutputWithContext(context.Context) ClusterMachineSecretsCertsOsPtrOutput
+}
+
+type clusterMachineSecretsCertsOsPtrType ClusterMachineSecretsCertsOsArgs
+
+func ClusterMachineSecretsCertsOsPtr(v *ClusterMachineSecretsCertsOsArgs) ClusterMachineSecretsCertsOsPtrInput {
+	return (*clusterMachineSecretsCertsOsPtrType)(v)
+}
+
+func (*clusterMachineSecretsCertsOsPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCertsOs)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsCertsOsPtrType) ToClusterMachineSecretsCertsOsPtrOutput() ClusterMachineSecretsCertsOsPtrOutput {
+	return i.ToClusterMachineSecretsCertsOsPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsCertsOsPtrType) ToClusterMachineSecretsCertsOsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsOsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsCertsOsPtrOutput)
+}
+
+type ClusterMachineSecretsCertsOsOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsOsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCertsOs)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsOsOutput) ToClusterMachineSecretsCertsOsOutput() ClusterMachineSecretsCertsOsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsOsOutput) ToClusterMachineSecretsCertsOsOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsOsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsOsOutput) ToClusterMachineSecretsCertsOsPtrOutput() ClusterMachineSecretsCertsOsPtrOutput {
+	return o.ToClusterMachineSecretsCertsOsPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsCertsOsOutput) ToClusterMachineSecretsCertsOsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsOsPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsCertsOs) *ClusterMachineSecretsCertsOs {
+		return &v
+	}).(ClusterMachineSecretsCertsOsPtrOutput)
+}
+
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsOsOutput) Cert() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCertsOs) string { return v.Cert }).(pulumi.StringOutput)
+}
+
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsOsOutput) Key() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCertsOs) string { return v.Key }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsCertsOsPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsCertsOsPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCertsOs)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsCertsOsPtrOutput) ToClusterMachineSecretsCertsOsPtrOutput() ClusterMachineSecretsCertsOsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsOsPtrOutput) ToClusterMachineSecretsCertsOsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsCertsOsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsCertsOsPtrOutput) Elem() ClusterMachineSecretsCertsOsOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsOs) ClusterMachineSecretsCertsOs {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsCertsOs
+		return ret
+	}).(ClusterMachineSecretsCertsOsOutput)
+}
+
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsOsPtrOutput) Cert() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsOs) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Cert
+	}).(pulumi.StringPtrOutput)
+}
+
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsCertsOsPtrOutput) Key() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCertsOs) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Key
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsCluster struct {
+	// The cluster id
+	Id string `pulumi:"id"`
+	// The cluster secret
+	Secret string `pulumi:"secret"`
+}
+
+// ClusterMachineSecretsClusterInput is an input type that accepts ClusterMachineSecretsClusterArgs and ClusterMachineSecretsClusterOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsClusterInput` via:
+//
+//	ClusterMachineSecretsClusterArgs{...}
+type ClusterMachineSecretsClusterInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsClusterOutput() ClusterMachineSecretsClusterOutput
+	ToClusterMachineSecretsClusterOutputWithContext(context.Context) ClusterMachineSecretsClusterOutput
+}
+
+type ClusterMachineSecretsClusterArgs struct {
+	// The cluster id
+	Id pulumi.StringInput `pulumi:"id"`
+	// The cluster secret
+	Secret pulumi.StringInput `pulumi:"secret"`
+}
+
+func (ClusterMachineSecretsClusterArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCluster)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsClusterArgs) ToClusterMachineSecretsClusterOutput() ClusterMachineSecretsClusterOutput {
+	return i.ToClusterMachineSecretsClusterOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsClusterArgs) ToClusterMachineSecretsClusterOutputWithContext(ctx context.Context) ClusterMachineSecretsClusterOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsClusterOutput)
+}
+
+func (i ClusterMachineSecretsClusterArgs) ToClusterMachineSecretsClusterPtrOutput() ClusterMachineSecretsClusterPtrOutput {
+	return i.ToClusterMachineSecretsClusterPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsClusterArgs) ToClusterMachineSecretsClusterPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsClusterPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsClusterOutput).ToClusterMachineSecretsClusterPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsClusterPtrInput is an input type that accepts ClusterMachineSecretsClusterArgs, ClusterMachineSecretsClusterPtr and ClusterMachineSecretsClusterPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsClusterPtrInput` via:
+//
+//	        ClusterMachineSecretsClusterArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsClusterPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsClusterPtrOutput() ClusterMachineSecretsClusterPtrOutput
+	ToClusterMachineSecretsClusterPtrOutputWithContext(context.Context) ClusterMachineSecretsClusterPtrOutput
+}
+
+type clusterMachineSecretsClusterPtrType ClusterMachineSecretsClusterArgs
+
+func ClusterMachineSecretsClusterPtr(v *ClusterMachineSecretsClusterArgs) ClusterMachineSecretsClusterPtrInput {
+	return (*clusterMachineSecretsClusterPtrType)(v)
+}
+
+func (*clusterMachineSecretsClusterPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCluster)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsClusterPtrType) ToClusterMachineSecretsClusterPtrOutput() ClusterMachineSecretsClusterPtrOutput {
+	return i.ToClusterMachineSecretsClusterPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsClusterPtrType) ToClusterMachineSecretsClusterPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsClusterPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsClusterPtrOutput)
+}
+
+type ClusterMachineSecretsClusterOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsClusterOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsCluster)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsClusterOutput) ToClusterMachineSecretsClusterOutput() ClusterMachineSecretsClusterOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsClusterOutput) ToClusterMachineSecretsClusterOutputWithContext(ctx context.Context) ClusterMachineSecretsClusterOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsClusterOutput) ToClusterMachineSecretsClusterPtrOutput() ClusterMachineSecretsClusterPtrOutput {
+	return o.ToClusterMachineSecretsClusterPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsClusterOutput) ToClusterMachineSecretsClusterPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsClusterPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsCluster) *ClusterMachineSecretsCluster {
+		return &v
+	}).(ClusterMachineSecretsClusterPtrOutput)
+}
+
+// The cluster id
+func (o ClusterMachineSecretsClusterOutput) Id() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCluster) string { return v.Id }).(pulumi.StringOutput)
+}
+
+// The cluster secret
+func (o ClusterMachineSecretsClusterOutput) Secret() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsCluster) string { return v.Secret }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsClusterPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsClusterPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsCluster)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsClusterPtrOutput) ToClusterMachineSecretsClusterPtrOutput() ClusterMachineSecretsClusterPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsClusterPtrOutput) ToClusterMachineSecretsClusterPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsClusterPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsClusterPtrOutput) Elem() ClusterMachineSecretsClusterOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCluster) ClusterMachineSecretsCluster {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsCluster
+		return ret
+	}).(ClusterMachineSecretsClusterOutput)
+}
+
+// The cluster id
+func (o ClusterMachineSecretsClusterPtrOutput) Id() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCluster) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Id
+	}).(pulumi.StringPtrOutput)
+}
+
+// The cluster secret
+func (o ClusterMachineSecretsClusterPtrOutput) Secret() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsCluster) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Secret
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsSecrets struct {
+	// The aescbc encryption secret for the talos kubernetes cluster
+	AescbcEncryptionSecret *string `pulumi:"aescbcEncryptionSecret"`
+	// The bootstrap token for the talos kubernetes cluster
+	BootstrapToken string `pulumi:"bootstrapToken"`
+	// The secretbox encryption secret for the talos kubernetes cluster
+	SecretboxEncryptionSecret string `pulumi:"secretboxEncryptionSecret"`
+}
+
+// ClusterMachineSecretsSecretsInput is an input type that accepts ClusterMachineSecretsSecretsArgs and ClusterMachineSecretsSecretsOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsSecretsInput` via:
+//
+//	ClusterMachineSecretsSecretsArgs{...}
+type ClusterMachineSecretsSecretsInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsSecretsOutput() ClusterMachineSecretsSecretsOutput
+	ToClusterMachineSecretsSecretsOutputWithContext(context.Context) ClusterMachineSecretsSecretsOutput
+}
+
+type ClusterMachineSecretsSecretsArgs struct {
+	// The aescbc encryption secret for the talos kubernetes cluster
+	AescbcEncryptionSecret pulumi.StringPtrInput `pulumi:"aescbcEncryptionSecret"`
+	// The bootstrap token for the talos kubernetes cluster
+	BootstrapToken pulumi.StringInput `pulumi:"bootstrapToken"`
+	// The secretbox encryption secret for the talos kubernetes cluster
+	SecretboxEncryptionSecret pulumi.StringInput `pulumi:"secretboxEncryptionSecret"`
+}
+
+func (ClusterMachineSecretsSecretsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsSecrets)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsSecretsArgs) ToClusterMachineSecretsSecretsOutput() ClusterMachineSecretsSecretsOutput {
+	return i.ToClusterMachineSecretsSecretsOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsSecretsArgs) ToClusterMachineSecretsSecretsOutputWithContext(ctx context.Context) ClusterMachineSecretsSecretsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsSecretsOutput)
+}
+
+func (i ClusterMachineSecretsSecretsArgs) ToClusterMachineSecretsSecretsPtrOutput() ClusterMachineSecretsSecretsPtrOutput {
+	return i.ToClusterMachineSecretsSecretsPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsSecretsArgs) ToClusterMachineSecretsSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsSecretsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsSecretsOutput).ToClusterMachineSecretsSecretsPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsSecretsPtrInput is an input type that accepts ClusterMachineSecretsSecretsArgs, ClusterMachineSecretsSecretsPtr and ClusterMachineSecretsSecretsPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsSecretsPtrInput` via:
+//
+//	        ClusterMachineSecretsSecretsArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsSecretsPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsSecretsPtrOutput() ClusterMachineSecretsSecretsPtrOutput
+	ToClusterMachineSecretsSecretsPtrOutputWithContext(context.Context) ClusterMachineSecretsSecretsPtrOutput
+}
+
+type clusterMachineSecretsSecretsPtrType ClusterMachineSecretsSecretsArgs
+
+func ClusterMachineSecretsSecretsPtr(v *ClusterMachineSecretsSecretsArgs) ClusterMachineSecretsSecretsPtrInput {
+	return (*clusterMachineSecretsSecretsPtrType)(v)
+}
+
+func (*clusterMachineSecretsSecretsPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsSecrets)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsSecretsPtrType) ToClusterMachineSecretsSecretsPtrOutput() ClusterMachineSecretsSecretsPtrOutput {
+	return i.ToClusterMachineSecretsSecretsPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsSecretsPtrType) ToClusterMachineSecretsSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsSecretsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsSecretsPtrOutput)
+}
+
+type ClusterMachineSecretsSecretsOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsSecretsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsSecrets)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsSecretsOutput) ToClusterMachineSecretsSecretsOutput() ClusterMachineSecretsSecretsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsSecretsOutput) ToClusterMachineSecretsSecretsOutputWithContext(ctx context.Context) ClusterMachineSecretsSecretsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsSecretsOutput) ToClusterMachineSecretsSecretsPtrOutput() ClusterMachineSecretsSecretsPtrOutput {
+	return o.ToClusterMachineSecretsSecretsPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsSecretsOutput) ToClusterMachineSecretsSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsSecretsPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsSecrets) *ClusterMachineSecretsSecrets {
+		return &v
+	}).(ClusterMachineSecretsSecretsPtrOutput)
+}
+
+// The aescbc encryption secret for the talos kubernetes cluster
+func (o ClusterMachineSecretsSecretsOutput) AescbcEncryptionSecret() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsSecrets) *string { return v.AescbcEncryptionSecret }).(pulumi.StringPtrOutput)
+}
+
+// The bootstrap token for the talos kubernetes cluster
+func (o ClusterMachineSecretsSecretsOutput) BootstrapToken() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsSecrets) string { return v.BootstrapToken }).(pulumi.StringOutput)
+}
+
+// The secretbox encryption secret for the talos kubernetes cluster
+func (o ClusterMachineSecretsSecretsOutput) SecretboxEncryptionSecret() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsSecrets) string { return v.SecretboxEncryptionSecret }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsSecretsPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsSecretsPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsSecrets)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsSecretsPtrOutput) ToClusterMachineSecretsSecretsPtrOutput() ClusterMachineSecretsSecretsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsSecretsPtrOutput) ToClusterMachineSecretsSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsSecretsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsSecretsPtrOutput) Elem() ClusterMachineSecretsSecretsOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsSecrets) ClusterMachineSecretsSecrets {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsSecrets
+		return ret
+	}).(ClusterMachineSecretsSecretsOutput)
+}
+
+// The aescbc encryption secret for the talos kubernetes cluster
+func (o ClusterMachineSecretsSecretsPtrOutput) AescbcEncryptionSecret() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsSecrets) *string {
+		if v == nil {
+			return nil
+		}
+		return v.AescbcEncryptionSecret
+	}).(pulumi.StringPtrOutput)
+}
+
+// The bootstrap token for the talos kubernetes cluster
+func (o ClusterMachineSecretsSecretsPtrOutput) BootstrapToken() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsSecrets) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.BootstrapToken
+	}).(pulumi.StringPtrOutput)
+}
+
+// The secretbox encryption secret for the talos kubernetes cluster
+func (o ClusterMachineSecretsSecretsPtrOutput) SecretboxEncryptionSecret() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsSecrets) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.SecretboxEncryptionSecret
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsTrustdinfo struct {
+	// The trustd token for the talos kubernetes cluster
+	Token string `pulumi:"token"`
+}
+
+// ClusterMachineSecretsTrustdinfoInput is an input type that accepts ClusterMachineSecretsTrustdinfoArgs and ClusterMachineSecretsTrustdinfoOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsTrustdinfoInput` via:
+//
+//	ClusterMachineSecretsTrustdinfoArgs{...}
+type ClusterMachineSecretsTrustdinfoInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsTrustdinfoOutput() ClusterMachineSecretsTrustdinfoOutput
+	ToClusterMachineSecretsTrustdinfoOutputWithContext(context.Context) ClusterMachineSecretsTrustdinfoOutput
+}
+
+type ClusterMachineSecretsTrustdinfoArgs struct {
+	// The trustd token for the talos kubernetes cluster
+	Token pulumi.StringInput `pulumi:"token"`
+}
+
+func (ClusterMachineSecretsTrustdinfoArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsTrustdinfo)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsTrustdinfoArgs) ToClusterMachineSecretsTrustdinfoOutput() ClusterMachineSecretsTrustdinfoOutput {
+	return i.ToClusterMachineSecretsTrustdinfoOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsTrustdinfoArgs) ToClusterMachineSecretsTrustdinfoOutputWithContext(ctx context.Context) ClusterMachineSecretsTrustdinfoOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsTrustdinfoOutput)
+}
+
+func (i ClusterMachineSecretsTrustdinfoArgs) ToClusterMachineSecretsTrustdinfoPtrOutput() ClusterMachineSecretsTrustdinfoPtrOutput {
+	return i.ToClusterMachineSecretsTrustdinfoPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsTrustdinfoArgs) ToClusterMachineSecretsTrustdinfoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsTrustdinfoPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsTrustdinfoOutput).ToClusterMachineSecretsTrustdinfoPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsTrustdinfoPtrInput is an input type that accepts ClusterMachineSecretsTrustdinfoArgs, ClusterMachineSecretsTrustdinfoPtr and ClusterMachineSecretsTrustdinfoPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsTrustdinfoPtrInput` via:
+//
+//	        ClusterMachineSecretsTrustdinfoArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsTrustdinfoPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsTrustdinfoPtrOutput() ClusterMachineSecretsTrustdinfoPtrOutput
+	ToClusterMachineSecretsTrustdinfoPtrOutputWithContext(context.Context) ClusterMachineSecretsTrustdinfoPtrOutput
+}
+
+type clusterMachineSecretsTrustdinfoPtrType ClusterMachineSecretsTrustdinfoArgs
+
+func ClusterMachineSecretsTrustdinfoPtr(v *ClusterMachineSecretsTrustdinfoArgs) ClusterMachineSecretsTrustdinfoPtrInput {
+	return (*clusterMachineSecretsTrustdinfoPtrType)(v)
+}
+
+func (*clusterMachineSecretsTrustdinfoPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsTrustdinfo)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsTrustdinfoPtrType) ToClusterMachineSecretsTrustdinfoPtrOutput() ClusterMachineSecretsTrustdinfoPtrOutput {
+	return i.ToClusterMachineSecretsTrustdinfoPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsTrustdinfoPtrType) ToClusterMachineSecretsTrustdinfoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsTrustdinfoPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsTrustdinfoPtrOutput)
+}
+
+type ClusterMachineSecretsTrustdinfoOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsTrustdinfoOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsTrustdinfo)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsTrustdinfoOutput) ToClusterMachineSecretsTrustdinfoOutput() ClusterMachineSecretsTrustdinfoOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsTrustdinfoOutput) ToClusterMachineSecretsTrustdinfoOutputWithContext(ctx context.Context) ClusterMachineSecretsTrustdinfoOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsTrustdinfoOutput) ToClusterMachineSecretsTrustdinfoPtrOutput() ClusterMachineSecretsTrustdinfoPtrOutput {
+	return o.ToClusterMachineSecretsTrustdinfoPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsTrustdinfoOutput) ToClusterMachineSecretsTrustdinfoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsTrustdinfoPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsTrustdinfo) *ClusterMachineSecretsTrustdinfo {
+		return &v
+	}).(ClusterMachineSecretsTrustdinfoPtrOutput)
+}
+
+// The trustd token for the talos kubernetes cluster
+func (o ClusterMachineSecretsTrustdinfoOutput) Token() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsTrustdinfo) string { return v.Token }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsTrustdinfoPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsTrustdinfoPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsTrustdinfo)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsTrustdinfoPtrOutput) ToClusterMachineSecretsTrustdinfoPtrOutput() ClusterMachineSecretsTrustdinfoPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsTrustdinfoPtrOutput) ToClusterMachineSecretsTrustdinfoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsTrustdinfoPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsTrustdinfoPtrOutput) Elem() ClusterMachineSecretsTrustdinfoOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsTrustdinfo) ClusterMachineSecretsTrustdinfo {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsTrustdinfo
+		return ret
+	}).(ClusterMachineSecretsTrustdinfoOutput)
+}
+
+// The trustd token for the talos kubernetes cluster
+func (o ClusterMachineSecretsTrustdinfoPtrOutput) Token() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsTrustdinfo) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Token
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsWo struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The certs for the talos kubernetes cluster
+	Certs ClusterMachineSecretsWoCerts `pulumi:"certs"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The cluster secrets
+	Cluster ClusterMachineSecretsWoCluster `pulumi:"cluster"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The secrets for the talos kubernetes cluster
+	Secrets ClusterMachineSecretsWoSecrets `pulumi:"secrets"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The trustd info for the talos kubernetes cluster
+	Trustdinfo ClusterMachineSecretsWoTrustdinfo `pulumi:"trustdinfo"`
+}
+
+// ClusterMachineSecretsWoInput is an input type that accepts ClusterMachineSecretsWoArgs and ClusterMachineSecretsWoOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoInput` via:
+//
+//	ClusterMachineSecretsWoArgs{...}
+type ClusterMachineSecretsWoInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoOutput() ClusterMachineSecretsWoOutput
+	ToClusterMachineSecretsWoOutputWithContext(context.Context) ClusterMachineSecretsWoOutput
+}
+
+type ClusterMachineSecretsWoArgs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The certs for the talos kubernetes cluster
+	Certs ClusterMachineSecretsWoCertsInput `pulumi:"certs"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The cluster secrets
+	Cluster ClusterMachineSecretsWoClusterInput `pulumi:"cluster"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The secrets for the talos kubernetes cluster
+	Secrets ClusterMachineSecretsWoSecretsInput `pulumi:"secrets"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The trustd info for the talos kubernetes cluster
+	Trustdinfo ClusterMachineSecretsWoTrustdinfoInput `pulumi:"trustdinfo"`
+}
+
+func (ClusterMachineSecretsWoArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWo)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsWoArgs) ToClusterMachineSecretsWoOutput() ClusterMachineSecretsWoOutput {
+	return i.ToClusterMachineSecretsWoOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoArgs) ToClusterMachineSecretsWoOutputWithContext(ctx context.Context) ClusterMachineSecretsWoOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoOutput)
+}
+
+func (i ClusterMachineSecretsWoArgs) ToClusterMachineSecretsWoPtrOutput() ClusterMachineSecretsWoPtrOutput {
+	return i.ToClusterMachineSecretsWoPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoArgs) ToClusterMachineSecretsWoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoOutput).ToClusterMachineSecretsWoPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsWoPtrInput is an input type that accepts ClusterMachineSecretsWoArgs, ClusterMachineSecretsWoPtr and ClusterMachineSecretsWoPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoPtrInput` via:
+//
+//	        ClusterMachineSecretsWoArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsWoPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoPtrOutput() ClusterMachineSecretsWoPtrOutput
+	ToClusterMachineSecretsWoPtrOutputWithContext(context.Context) ClusterMachineSecretsWoPtrOutput
+}
+
+type clusterMachineSecretsWoPtrType ClusterMachineSecretsWoArgs
+
+func ClusterMachineSecretsWoPtr(v *ClusterMachineSecretsWoArgs) ClusterMachineSecretsWoPtrInput {
+	return (*clusterMachineSecretsWoPtrType)(v)
+}
+
+func (*clusterMachineSecretsWoPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWo)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsWoPtrType) ToClusterMachineSecretsWoPtrOutput() ClusterMachineSecretsWoPtrOutput {
+	return i.ToClusterMachineSecretsWoPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsWoPtrType) ToClusterMachineSecretsWoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoPtrOutput)
+}
+
+type ClusterMachineSecretsWoOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWo)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoOutput) ToClusterMachineSecretsWoOutput() ClusterMachineSecretsWoOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoOutput) ToClusterMachineSecretsWoOutputWithContext(ctx context.Context) ClusterMachineSecretsWoOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoOutput) ToClusterMachineSecretsWoPtrOutput() ClusterMachineSecretsWoPtrOutput {
+	return o.ToClusterMachineSecretsWoPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsWoOutput) ToClusterMachineSecretsWoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsWo) *ClusterMachineSecretsWo {
+		return &v
+	}).(ClusterMachineSecretsWoPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The certs for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoOutput) Certs() ClusterMachineSecretsWoCertsOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWo) ClusterMachineSecretsWoCerts { return v.Certs }).(ClusterMachineSecretsWoCertsOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The cluster secrets
+func (o ClusterMachineSecretsWoOutput) Cluster() ClusterMachineSecretsWoClusterOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWo) ClusterMachineSecretsWoCluster { return v.Cluster }).(ClusterMachineSecretsWoClusterOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The secrets for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoOutput) Secrets() ClusterMachineSecretsWoSecretsOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWo) ClusterMachineSecretsWoSecrets { return v.Secrets }).(ClusterMachineSecretsWoSecretsOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The trustd info for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoOutput) Trustdinfo() ClusterMachineSecretsWoTrustdinfoOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWo) ClusterMachineSecretsWoTrustdinfo { return v.Trustdinfo }).(ClusterMachineSecretsWoTrustdinfoOutput)
+}
+
+type ClusterMachineSecretsWoPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWo)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoPtrOutput) ToClusterMachineSecretsWoPtrOutput() ClusterMachineSecretsWoPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoPtrOutput) ToClusterMachineSecretsWoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoPtrOutput) Elem() ClusterMachineSecretsWoOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWo) ClusterMachineSecretsWo {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsWo
+		return ret
+	}).(ClusterMachineSecretsWoOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The certs for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoPtrOutput) Certs() ClusterMachineSecretsWoCertsPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWo) *ClusterMachineSecretsWoCerts {
+		if v == nil {
+			return nil
+		}
+		return &v.Certs
+	}).(ClusterMachineSecretsWoCertsPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The cluster secrets
+func (o ClusterMachineSecretsWoPtrOutput) Cluster() ClusterMachineSecretsWoClusterPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWo) *ClusterMachineSecretsWoCluster {
+		if v == nil {
+			return nil
+		}
+		return &v.Cluster
+	}).(ClusterMachineSecretsWoClusterPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The secrets for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoPtrOutput) Secrets() ClusterMachineSecretsWoSecretsPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWo) *ClusterMachineSecretsWoSecrets {
+		if v == nil {
+			return nil
+		}
+		return &v.Secrets
+	}).(ClusterMachineSecretsWoSecretsPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The trustd info for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoPtrOutput) Trustdinfo() ClusterMachineSecretsWoTrustdinfoPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWo) *ClusterMachineSecretsWoTrustdinfo {
+		if v == nil {
+			return nil
+		}
+		return &v.Trustdinfo
+	}).(ClusterMachineSecretsWoTrustdinfoPtrOutput)
+}
+
+type ClusterMachineSecretsWoCerts struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The etcd CA
+	Etcd ClusterMachineSecretsWoCertsEtcd `pulumi:"etcd"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The Kubernetes CA
+	K8s ClusterMachineSecretsWoCertsK8s `pulumi:"k8s"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The Kubernetes aggregator CA
+	K8sAggregator ClusterMachineSecretsWoCertsK8sAggregator `pulumi:"k8sAggregator"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The Kubernetes service account key
+	K8sServiceaccount ClusterMachineSecretsWoCertsK8sServiceaccount `pulumi:"k8sServiceaccount"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The Talos OS CA
+	Os ClusterMachineSecretsWoCertsOs `pulumi:"os"`
+}
+
+// ClusterMachineSecretsWoCertsInput is an input type that accepts ClusterMachineSecretsWoCertsArgs and ClusterMachineSecretsWoCertsOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsInput` via:
+//
+//	ClusterMachineSecretsWoCertsArgs{...}
+type ClusterMachineSecretsWoCertsInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsOutput() ClusterMachineSecretsWoCertsOutput
+	ToClusterMachineSecretsWoCertsOutputWithContext(context.Context) ClusterMachineSecretsWoCertsOutput
+}
+
+type ClusterMachineSecretsWoCertsArgs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The etcd CA
+	Etcd ClusterMachineSecretsWoCertsEtcdInput `pulumi:"etcd"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The Kubernetes CA
+	K8s ClusterMachineSecretsWoCertsK8sInput `pulumi:"k8s"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The Kubernetes aggregator CA
+	K8sAggregator ClusterMachineSecretsWoCertsK8sAggregatorInput `pulumi:"k8sAggregator"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The Kubernetes service account key
+	K8sServiceaccount ClusterMachineSecretsWoCertsK8sServiceaccountInput `pulumi:"k8sServiceaccount"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The Talos OS CA
+	Os ClusterMachineSecretsWoCertsOsInput `pulumi:"os"`
+}
+
+func (ClusterMachineSecretsWoCertsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCerts)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsWoCertsArgs) ToClusterMachineSecretsWoCertsOutput() ClusterMachineSecretsWoCertsOutput {
+	return i.ToClusterMachineSecretsWoCertsOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsArgs) ToClusterMachineSecretsWoCertsOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsOutput)
+}
+
+func (i ClusterMachineSecretsWoCertsArgs) ToClusterMachineSecretsWoCertsPtrOutput() ClusterMachineSecretsWoCertsPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsArgs) ToClusterMachineSecretsWoCertsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsOutput).ToClusterMachineSecretsWoCertsPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsWoCertsPtrInput is an input type that accepts ClusterMachineSecretsWoCertsArgs, ClusterMachineSecretsWoCertsPtr and ClusterMachineSecretsWoCertsPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsPtrInput` via:
+//
+//	        ClusterMachineSecretsWoCertsArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsWoCertsPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsPtrOutput() ClusterMachineSecretsWoCertsPtrOutput
+	ToClusterMachineSecretsWoCertsPtrOutputWithContext(context.Context) ClusterMachineSecretsWoCertsPtrOutput
+}
+
+type clusterMachineSecretsWoCertsPtrType ClusterMachineSecretsWoCertsArgs
+
+func ClusterMachineSecretsWoCertsPtr(v *ClusterMachineSecretsWoCertsArgs) ClusterMachineSecretsWoCertsPtrInput {
+	return (*clusterMachineSecretsWoCertsPtrType)(v)
+}
+
+func (*clusterMachineSecretsWoCertsPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCerts)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsWoCertsPtrType) ToClusterMachineSecretsWoCertsPtrOutput() ClusterMachineSecretsWoCertsPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsWoCertsPtrType) ToClusterMachineSecretsWoCertsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCerts)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsOutput) ToClusterMachineSecretsWoCertsOutput() ClusterMachineSecretsWoCertsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsOutput) ToClusterMachineSecretsWoCertsOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsOutput) ToClusterMachineSecretsWoCertsPtrOutput() ClusterMachineSecretsWoCertsPtrOutput {
+	return o.ToClusterMachineSecretsWoCertsPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsWoCertsOutput) ToClusterMachineSecretsWoCertsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsWoCerts) *ClusterMachineSecretsWoCerts {
+		return &v
+	}).(ClusterMachineSecretsWoCertsPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The etcd CA
+func (o ClusterMachineSecretsWoCertsOutput) Etcd() ClusterMachineSecretsWoCertsEtcdOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCerts) ClusterMachineSecretsWoCertsEtcd { return v.Etcd }).(ClusterMachineSecretsWoCertsEtcdOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The Kubernetes CA
+func (o ClusterMachineSecretsWoCertsOutput) K8s() ClusterMachineSecretsWoCertsK8sOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCerts) ClusterMachineSecretsWoCertsK8s { return v.K8s }).(ClusterMachineSecretsWoCertsK8sOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The Kubernetes aggregator CA
+func (o ClusterMachineSecretsWoCertsOutput) K8sAggregator() ClusterMachineSecretsWoCertsK8sAggregatorOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCerts) ClusterMachineSecretsWoCertsK8sAggregator { return v.K8sAggregator }).(ClusterMachineSecretsWoCertsK8sAggregatorOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The Kubernetes service account key
+func (o ClusterMachineSecretsWoCertsOutput) K8sServiceaccount() ClusterMachineSecretsWoCertsK8sServiceaccountOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCerts) ClusterMachineSecretsWoCertsK8sServiceaccount {
+		return v.K8sServiceaccount
+	}).(ClusterMachineSecretsWoCertsK8sServiceaccountOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The Talos OS CA
+func (o ClusterMachineSecretsWoCertsOutput) Os() ClusterMachineSecretsWoCertsOsOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCerts) ClusterMachineSecretsWoCertsOs { return v.Os }).(ClusterMachineSecretsWoCertsOsOutput)
+}
+
+type ClusterMachineSecretsWoCertsPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCerts)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsPtrOutput) ToClusterMachineSecretsWoCertsPtrOutput() ClusterMachineSecretsWoCertsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsPtrOutput) ToClusterMachineSecretsWoCertsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsPtrOutput) Elem() ClusterMachineSecretsWoCertsOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCerts) ClusterMachineSecretsWoCerts {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsWoCerts
+		return ret
+	}).(ClusterMachineSecretsWoCertsOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The etcd CA
+func (o ClusterMachineSecretsWoCertsPtrOutput) Etcd() ClusterMachineSecretsWoCertsEtcdPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCerts) *ClusterMachineSecretsWoCertsEtcd {
+		if v == nil {
+			return nil
+		}
+		return &v.Etcd
+	}).(ClusterMachineSecretsWoCertsEtcdPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The Kubernetes CA
+func (o ClusterMachineSecretsWoCertsPtrOutput) K8s() ClusterMachineSecretsWoCertsK8sPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCerts) *ClusterMachineSecretsWoCertsK8s {
+		if v == nil {
+			return nil
+		}
+		return &v.K8s
+	}).(ClusterMachineSecretsWoCertsK8sPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The Kubernetes aggregator CA
+func (o ClusterMachineSecretsWoCertsPtrOutput) K8sAggregator() ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCerts) *ClusterMachineSecretsWoCertsK8sAggregator {
+		if v == nil {
+			return nil
+		}
+		return &v.K8sAggregator
+	}).(ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The Kubernetes service account key
+func (o ClusterMachineSecretsWoCertsPtrOutput) K8sServiceaccount() ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCerts) *ClusterMachineSecretsWoCertsK8sServiceaccount {
+		if v == nil {
+			return nil
+		}
+		return &v.K8sServiceaccount
+	}).(ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The Talos OS CA
+func (o ClusterMachineSecretsWoCertsPtrOutput) Os() ClusterMachineSecretsWoCertsOsPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCerts) *ClusterMachineSecretsWoCertsOs {
+		if v == nil {
+			return nil
+		}
+		return &v.Os
+	}).(ClusterMachineSecretsWoCertsOsPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsEtcd struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert string `pulumi:"cert"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The key, PEM encoded and then base64 encoded.
+	Key string `pulumi:"key"`
+}
+
+// ClusterMachineSecretsWoCertsEtcdInput is an input type that accepts ClusterMachineSecretsWoCertsEtcdArgs and ClusterMachineSecretsWoCertsEtcdOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsEtcdInput` via:
+//
+//	ClusterMachineSecretsWoCertsEtcdArgs{...}
+type ClusterMachineSecretsWoCertsEtcdInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsEtcdOutput() ClusterMachineSecretsWoCertsEtcdOutput
+	ToClusterMachineSecretsWoCertsEtcdOutputWithContext(context.Context) ClusterMachineSecretsWoCertsEtcdOutput
+}
+
+type ClusterMachineSecretsWoCertsEtcdArgs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert pulumi.StringInput `pulumi:"cert"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The key, PEM encoded and then base64 encoded.
+	Key pulumi.StringInput `pulumi:"key"`
+}
+
+func (ClusterMachineSecretsWoCertsEtcdArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCertsEtcd)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsWoCertsEtcdArgs) ToClusterMachineSecretsWoCertsEtcdOutput() ClusterMachineSecretsWoCertsEtcdOutput {
+	return i.ToClusterMachineSecretsWoCertsEtcdOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsEtcdArgs) ToClusterMachineSecretsWoCertsEtcdOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsEtcdOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsEtcdOutput)
+}
+
+func (i ClusterMachineSecretsWoCertsEtcdArgs) ToClusterMachineSecretsWoCertsEtcdPtrOutput() ClusterMachineSecretsWoCertsEtcdPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsEtcdPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsEtcdArgs) ToClusterMachineSecretsWoCertsEtcdPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsEtcdPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsEtcdOutput).ToClusterMachineSecretsWoCertsEtcdPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsWoCertsEtcdPtrInput is an input type that accepts ClusterMachineSecretsWoCertsEtcdArgs, ClusterMachineSecretsWoCertsEtcdPtr and ClusterMachineSecretsWoCertsEtcdPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsEtcdPtrInput` via:
+//
+//	        ClusterMachineSecretsWoCertsEtcdArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsWoCertsEtcdPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsEtcdPtrOutput() ClusterMachineSecretsWoCertsEtcdPtrOutput
+	ToClusterMachineSecretsWoCertsEtcdPtrOutputWithContext(context.Context) ClusterMachineSecretsWoCertsEtcdPtrOutput
+}
+
+type clusterMachineSecretsWoCertsEtcdPtrType ClusterMachineSecretsWoCertsEtcdArgs
+
+func ClusterMachineSecretsWoCertsEtcdPtr(v *ClusterMachineSecretsWoCertsEtcdArgs) ClusterMachineSecretsWoCertsEtcdPtrInput {
+	return (*clusterMachineSecretsWoCertsEtcdPtrType)(v)
+}
+
+func (*clusterMachineSecretsWoCertsEtcdPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCertsEtcd)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsWoCertsEtcdPtrType) ToClusterMachineSecretsWoCertsEtcdPtrOutput() ClusterMachineSecretsWoCertsEtcdPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsEtcdPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsWoCertsEtcdPtrType) ToClusterMachineSecretsWoCertsEtcdPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsEtcdPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsEtcdPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsEtcdOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsEtcdOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCertsEtcd)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsEtcdOutput) ToClusterMachineSecretsWoCertsEtcdOutput() ClusterMachineSecretsWoCertsEtcdOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsEtcdOutput) ToClusterMachineSecretsWoCertsEtcdOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsEtcdOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsEtcdOutput) ToClusterMachineSecretsWoCertsEtcdPtrOutput() ClusterMachineSecretsWoCertsEtcdPtrOutput {
+	return o.ToClusterMachineSecretsWoCertsEtcdPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsWoCertsEtcdOutput) ToClusterMachineSecretsWoCertsEtcdPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsEtcdPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsWoCertsEtcd) *ClusterMachineSecretsWoCertsEtcd {
+		return &v
+	}).(ClusterMachineSecretsWoCertsEtcdPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsEtcdOutput) Cert() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCertsEtcd) string { return v.Cert }).(pulumi.StringOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsEtcdOutput) Key() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCertsEtcd) string { return v.Key }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsWoCertsEtcdPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsEtcdPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCertsEtcd)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsEtcdPtrOutput) ToClusterMachineSecretsWoCertsEtcdPtrOutput() ClusterMachineSecretsWoCertsEtcdPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsEtcdPtrOutput) ToClusterMachineSecretsWoCertsEtcdPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsEtcdPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsEtcdPtrOutput) Elem() ClusterMachineSecretsWoCertsEtcdOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsEtcd) ClusterMachineSecretsWoCertsEtcd {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsWoCertsEtcd
+		return ret
+	}).(ClusterMachineSecretsWoCertsEtcdOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsEtcdPtrOutput) Cert() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsEtcd) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Cert
+	}).(pulumi.StringPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsEtcdPtrOutput) Key() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsEtcd) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Key
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsK8s struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert string `pulumi:"cert"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The key, PEM encoded and then base64 encoded.
+	Key string `pulumi:"key"`
+}
+
+// ClusterMachineSecretsWoCertsK8sInput is an input type that accepts ClusterMachineSecretsWoCertsK8sArgs and ClusterMachineSecretsWoCertsK8sOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsK8sInput` via:
+//
+//	ClusterMachineSecretsWoCertsK8sArgs{...}
+type ClusterMachineSecretsWoCertsK8sInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsK8sOutput() ClusterMachineSecretsWoCertsK8sOutput
+	ToClusterMachineSecretsWoCertsK8sOutputWithContext(context.Context) ClusterMachineSecretsWoCertsK8sOutput
+}
+
+type ClusterMachineSecretsWoCertsK8sArgs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert pulumi.StringInput `pulumi:"cert"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The key, PEM encoded and then base64 encoded.
+	Key pulumi.StringInput `pulumi:"key"`
+}
+
+func (ClusterMachineSecretsWoCertsK8sArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCertsK8s)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsWoCertsK8sArgs) ToClusterMachineSecretsWoCertsK8sOutput() ClusterMachineSecretsWoCertsK8sOutput {
+	return i.ToClusterMachineSecretsWoCertsK8sOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsK8sArgs) ToClusterMachineSecretsWoCertsK8sOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsK8sOutput)
+}
+
+func (i ClusterMachineSecretsWoCertsK8sArgs) ToClusterMachineSecretsWoCertsK8sPtrOutput() ClusterMachineSecretsWoCertsK8sPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsK8sPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsK8sArgs) ToClusterMachineSecretsWoCertsK8sPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsK8sOutput).ToClusterMachineSecretsWoCertsK8sPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsWoCertsK8sPtrInput is an input type that accepts ClusterMachineSecretsWoCertsK8sArgs, ClusterMachineSecretsWoCertsK8sPtr and ClusterMachineSecretsWoCertsK8sPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsK8sPtrInput` via:
+//
+//	        ClusterMachineSecretsWoCertsK8sArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsWoCertsK8sPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsK8sPtrOutput() ClusterMachineSecretsWoCertsK8sPtrOutput
+	ToClusterMachineSecretsWoCertsK8sPtrOutputWithContext(context.Context) ClusterMachineSecretsWoCertsK8sPtrOutput
+}
+
+type clusterMachineSecretsWoCertsK8sPtrType ClusterMachineSecretsWoCertsK8sArgs
+
+func ClusterMachineSecretsWoCertsK8sPtr(v *ClusterMachineSecretsWoCertsK8sArgs) ClusterMachineSecretsWoCertsK8sPtrInput {
+	return (*clusterMachineSecretsWoCertsK8sPtrType)(v)
+}
+
+func (*clusterMachineSecretsWoCertsK8sPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCertsK8s)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsWoCertsK8sPtrType) ToClusterMachineSecretsWoCertsK8sPtrOutput() ClusterMachineSecretsWoCertsK8sPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsK8sPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsWoCertsK8sPtrType) ToClusterMachineSecretsWoCertsK8sPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsK8sPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsK8sOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsK8sOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCertsK8s)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsK8sOutput) ToClusterMachineSecretsWoCertsK8sOutput() ClusterMachineSecretsWoCertsK8sOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sOutput) ToClusterMachineSecretsWoCertsK8sOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sOutput) ToClusterMachineSecretsWoCertsK8sPtrOutput() ClusterMachineSecretsWoCertsK8sPtrOutput {
+	return o.ToClusterMachineSecretsWoCertsK8sPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsWoCertsK8sOutput) ToClusterMachineSecretsWoCertsK8sPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsWoCertsK8s) *ClusterMachineSecretsWoCertsK8s {
+		return &v
+	}).(ClusterMachineSecretsWoCertsK8sPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsK8sOutput) Cert() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCertsK8s) string { return v.Cert }).(pulumi.StringOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsK8sOutput) Key() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCertsK8s) string { return v.Key }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsWoCertsK8sPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsK8sPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCertsK8s)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsK8sPtrOutput) ToClusterMachineSecretsWoCertsK8sPtrOutput() ClusterMachineSecretsWoCertsK8sPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sPtrOutput) ToClusterMachineSecretsWoCertsK8sPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sPtrOutput) Elem() ClusterMachineSecretsWoCertsK8sOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsK8s) ClusterMachineSecretsWoCertsK8s {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsWoCertsK8s
+		return ret
+	}).(ClusterMachineSecretsWoCertsK8sOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsK8sPtrOutput) Cert() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsK8s) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Cert
+	}).(pulumi.StringPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsK8sPtrOutput) Key() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsK8s) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Key
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsK8sAggregator struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert string `pulumi:"cert"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The key, PEM encoded and then base64 encoded.
+	Key string `pulumi:"key"`
+}
+
+// ClusterMachineSecretsWoCertsK8sAggregatorInput is an input type that accepts ClusterMachineSecretsWoCertsK8sAggregatorArgs and ClusterMachineSecretsWoCertsK8sAggregatorOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsK8sAggregatorInput` via:
+//
+//	ClusterMachineSecretsWoCertsK8sAggregatorArgs{...}
+type ClusterMachineSecretsWoCertsK8sAggregatorInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsK8sAggregatorOutput() ClusterMachineSecretsWoCertsK8sAggregatorOutput
+	ToClusterMachineSecretsWoCertsK8sAggregatorOutputWithContext(context.Context) ClusterMachineSecretsWoCertsK8sAggregatorOutput
+}
+
+type ClusterMachineSecretsWoCertsK8sAggregatorArgs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert pulumi.StringInput `pulumi:"cert"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The key, PEM encoded and then base64 encoded.
+	Key pulumi.StringInput `pulumi:"key"`
+}
+
+func (ClusterMachineSecretsWoCertsK8sAggregatorArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCertsK8sAggregator)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsWoCertsK8sAggregatorArgs) ToClusterMachineSecretsWoCertsK8sAggregatorOutput() ClusterMachineSecretsWoCertsK8sAggregatorOutput {
+	return i.ToClusterMachineSecretsWoCertsK8sAggregatorOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsK8sAggregatorArgs) ToClusterMachineSecretsWoCertsK8sAggregatorOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sAggregatorOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsK8sAggregatorOutput)
+}
+
+func (i ClusterMachineSecretsWoCertsK8sAggregatorArgs) ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutput() ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsK8sAggregatorArgs) ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsK8sAggregatorOutput).ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsWoCertsK8sAggregatorPtrInput is an input type that accepts ClusterMachineSecretsWoCertsK8sAggregatorArgs, ClusterMachineSecretsWoCertsK8sAggregatorPtr and ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsK8sAggregatorPtrInput` via:
+//
+//	        ClusterMachineSecretsWoCertsK8sAggregatorArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsWoCertsK8sAggregatorPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutput() ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput
+	ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutputWithContext(context.Context) ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput
+}
+
+type clusterMachineSecretsWoCertsK8sAggregatorPtrType ClusterMachineSecretsWoCertsK8sAggregatorArgs
+
+func ClusterMachineSecretsWoCertsK8sAggregatorPtr(v *ClusterMachineSecretsWoCertsK8sAggregatorArgs) ClusterMachineSecretsWoCertsK8sAggregatorPtrInput {
+	return (*clusterMachineSecretsWoCertsK8sAggregatorPtrType)(v)
+}
+
+func (*clusterMachineSecretsWoCertsK8sAggregatorPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCertsK8sAggregator)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsWoCertsK8sAggregatorPtrType) ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutput() ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsWoCertsK8sAggregatorPtrType) ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsK8sAggregatorOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsK8sAggregatorOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCertsK8sAggregator)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsK8sAggregatorOutput) ToClusterMachineSecretsWoCertsK8sAggregatorOutput() ClusterMachineSecretsWoCertsK8sAggregatorOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sAggregatorOutput) ToClusterMachineSecretsWoCertsK8sAggregatorOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sAggregatorOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sAggregatorOutput) ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutput() ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput {
+	return o.ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsWoCertsK8sAggregatorOutput) ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsWoCertsK8sAggregator) *ClusterMachineSecretsWoCertsK8sAggregator {
+		return &v
+	}).(ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsK8sAggregatorOutput) Cert() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCertsK8sAggregator) string { return v.Cert }).(pulumi.StringOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsK8sAggregatorOutput) Key() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCertsK8sAggregator) string { return v.Key }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCertsK8sAggregator)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput) ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutput() ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput) ToClusterMachineSecretsWoCertsK8sAggregatorPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput) Elem() ClusterMachineSecretsWoCertsK8sAggregatorOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsK8sAggregator) ClusterMachineSecretsWoCertsK8sAggregator {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsWoCertsK8sAggregator
+		return ret
+	}).(ClusterMachineSecretsWoCertsK8sAggregatorOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput) Cert() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsK8sAggregator) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Cert
+	}).(pulumi.StringPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput) Key() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsK8sAggregator) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Key
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsK8sServiceaccount struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The key for the k8s service account
+	Key string `pulumi:"key"`
+}
+
+// ClusterMachineSecretsWoCertsK8sServiceaccountInput is an input type that accepts ClusterMachineSecretsWoCertsK8sServiceaccountArgs and ClusterMachineSecretsWoCertsK8sServiceaccountOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsK8sServiceaccountInput` via:
+//
+//	ClusterMachineSecretsWoCertsK8sServiceaccountArgs{...}
+type ClusterMachineSecretsWoCertsK8sServiceaccountInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsK8sServiceaccountOutput() ClusterMachineSecretsWoCertsK8sServiceaccountOutput
+	ToClusterMachineSecretsWoCertsK8sServiceaccountOutputWithContext(context.Context) ClusterMachineSecretsWoCertsK8sServiceaccountOutput
+}
+
+type ClusterMachineSecretsWoCertsK8sServiceaccountArgs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The key for the k8s service account
+	Key pulumi.StringInput `pulumi:"key"`
+}
+
+func (ClusterMachineSecretsWoCertsK8sServiceaccountArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCertsK8sServiceaccount)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsWoCertsK8sServiceaccountArgs) ToClusterMachineSecretsWoCertsK8sServiceaccountOutput() ClusterMachineSecretsWoCertsK8sServiceaccountOutput {
+	return i.ToClusterMachineSecretsWoCertsK8sServiceaccountOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsK8sServiceaccountArgs) ToClusterMachineSecretsWoCertsK8sServiceaccountOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sServiceaccountOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsK8sServiceaccountOutput)
+}
+
+func (i ClusterMachineSecretsWoCertsK8sServiceaccountArgs) ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput() ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsK8sServiceaccountArgs) ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsK8sServiceaccountOutput).ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsWoCertsK8sServiceaccountPtrInput is an input type that accepts ClusterMachineSecretsWoCertsK8sServiceaccountArgs, ClusterMachineSecretsWoCertsK8sServiceaccountPtr and ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsK8sServiceaccountPtrInput` via:
+//
+//	        ClusterMachineSecretsWoCertsK8sServiceaccountArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsWoCertsK8sServiceaccountPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput() ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput
+	ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutputWithContext(context.Context) ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput
+}
+
+type clusterMachineSecretsWoCertsK8sServiceaccountPtrType ClusterMachineSecretsWoCertsK8sServiceaccountArgs
+
+func ClusterMachineSecretsWoCertsK8sServiceaccountPtr(v *ClusterMachineSecretsWoCertsK8sServiceaccountArgs) ClusterMachineSecretsWoCertsK8sServiceaccountPtrInput {
+	return (*clusterMachineSecretsWoCertsK8sServiceaccountPtrType)(v)
+}
+
+func (*clusterMachineSecretsWoCertsK8sServiceaccountPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCertsK8sServiceaccount)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsWoCertsK8sServiceaccountPtrType) ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput() ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsWoCertsK8sServiceaccountPtrType) ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsK8sServiceaccountOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsK8sServiceaccountOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCertsK8sServiceaccount)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsK8sServiceaccountOutput) ToClusterMachineSecretsWoCertsK8sServiceaccountOutput() ClusterMachineSecretsWoCertsK8sServiceaccountOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sServiceaccountOutput) ToClusterMachineSecretsWoCertsK8sServiceaccountOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sServiceaccountOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sServiceaccountOutput) ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput() ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput {
+	return o.ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsWoCertsK8sServiceaccountOutput) ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsWoCertsK8sServiceaccount) *ClusterMachineSecretsWoCertsK8sServiceaccount {
+		return &v
+	}).(ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The key for the k8s service account
+func (o ClusterMachineSecretsWoCertsK8sServiceaccountOutput) Key() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCertsK8sServiceaccount) string { return v.Key }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCertsK8sServiceaccount)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput) ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput() ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput) ToClusterMachineSecretsWoCertsK8sServiceaccountPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput) Elem() ClusterMachineSecretsWoCertsK8sServiceaccountOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsK8sServiceaccount) ClusterMachineSecretsWoCertsK8sServiceaccount {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsWoCertsK8sServiceaccount
+		return ret
+	}).(ClusterMachineSecretsWoCertsK8sServiceaccountOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The key for the k8s service account
+func (o ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput) Key() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsK8sServiceaccount) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Key
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsOs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert string `pulumi:"cert"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The key, PEM encoded and then base64 encoded.
+	Key string `pulumi:"key"`
+}
+
+// ClusterMachineSecretsWoCertsOsInput is an input type that accepts ClusterMachineSecretsWoCertsOsArgs and ClusterMachineSecretsWoCertsOsOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsOsInput` via:
+//
+//	ClusterMachineSecretsWoCertsOsArgs{...}
+type ClusterMachineSecretsWoCertsOsInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsOsOutput() ClusterMachineSecretsWoCertsOsOutput
+	ToClusterMachineSecretsWoCertsOsOutputWithContext(context.Context) ClusterMachineSecretsWoCertsOsOutput
+}
+
+type ClusterMachineSecretsWoCertsOsArgs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The certificate, PEM encoded and then base64 encoded.
+	Cert pulumi.StringInput `pulumi:"cert"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The key, PEM encoded and then base64 encoded.
+	Key pulumi.StringInput `pulumi:"key"`
+}
+
+func (ClusterMachineSecretsWoCertsOsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCertsOs)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsWoCertsOsArgs) ToClusterMachineSecretsWoCertsOsOutput() ClusterMachineSecretsWoCertsOsOutput {
+	return i.ToClusterMachineSecretsWoCertsOsOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsOsArgs) ToClusterMachineSecretsWoCertsOsOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsOsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsOsOutput)
+}
+
+func (i ClusterMachineSecretsWoCertsOsArgs) ToClusterMachineSecretsWoCertsOsPtrOutput() ClusterMachineSecretsWoCertsOsPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsOsPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoCertsOsArgs) ToClusterMachineSecretsWoCertsOsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsOsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsOsOutput).ToClusterMachineSecretsWoCertsOsPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsWoCertsOsPtrInput is an input type that accepts ClusterMachineSecretsWoCertsOsArgs, ClusterMachineSecretsWoCertsOsPtr and ClusterMachineSecretsWoCertsOsPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoCertsOsPtrInput` via:
+//
+//	        ClusterMachineSecretsWoCertsOsArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsWoCertsOsPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoCertsOsPtrOutput() ClusterMachineSecretsWoCertsOsPtrOutput
+	ToClusterMachineSecretsWoCertsOsPtrOutputWithContext(context.Context) ClusterMachineSecretsWoCertsOsPtrOutput
+}
+
+type clusterMachineSecretsWoCertsOsPtrType ClusterMachineSecretsWoCertsOsArgs
+
+func ClusterMachineSecretsWoCertsOsPtr(v *ClusterMachineSecretsWoCertsOsArgs) ClusterMachineSecretsWoCertsOsPtrInput {
+	return (*clusterMachineSecretsWoCertsOsPtrType)(v)
+}
+
+func (*clusterMachineSecretsWoCertsOsPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCertsOs)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsWoCertsOsPtrType) ToClusterMachineSecretsWoCertsOsPtrOutput() ClusterMachineSecretsWoCertsOsPtrOutput {
+	return i.ToClusterMachineSecretsWoCertsOsPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsWoCertsOsPtrType) ToClusterMachineSecretsWoCertsOsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsOsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoCertsOsPtrOutput)
+}
+
+type ClusterMachineSecretsWoCertsOsOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsOsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCertsOs)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsOsOutput) ToClusterMachineSecretsWoCertsOsOutput() ClusterMachineSecretsWoCertsOsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsOsOutput) ToClusterMachineSecretsWoCertsOsOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsOsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsOsOutput) ToClusterMachineSecretsWoCertsOsPtrOutput() ClusterMachineSecretsWoCertsOsPtrOutput {
+	return o.ToClusterMachineSecretsWoCertsOsPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsWoCertsOsOutput) ToClusterMachineSecretsWoCertsOsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsOsPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsWoCertsOs) *ClusterMachineSecretsWoCertsOs {
+		return &v
+	}).(ClusterMachineSecretsWoCertsOsPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsOsOutput) Cert() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCertsOs) string { return v.Cert }).(pulumi.StringOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsOsOutput) Key() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCertsOs) string { return v.Key }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsWoCertsOsPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoCertsOsPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCertsOs)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoCertsOsPtrOutput) ToClusterMachineSecretsWoCertsOsPtrOutput() ClusterMachineSecretsWoCertsOsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsOsPtrOutput) ToClusterMachineSecretsWoCertsOsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoCertsOsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoCertsOsPtrOutput) Elem() ClusterMachineSecretsWoCertsOsOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsOs) ClusterMachineSecretsWoCertsOs {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsWoCertsOs
+		return ret
+	}).(ClusterMachineSecretsWoCertsOsOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The certificate, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsOsPtrOutput) Cert() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsOs) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Cert
+	}).(pulumi.StringPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The key, PEM encoded and then base64 encoded.
+func (o ClusterMachineSecretsWoCertsOsPtrOutput) Key() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCertsOs) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Key
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsWoCluster struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The cluster id
+	Id string `pulumi:"id"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The cluster secret
+	Secret string `pulumi:"secret"`
+}
+
+// ClusterMachineSecretsWoClusterInput is an input type that accepts ClusterMachineSecretsWoClusterArgs and ClusterMachineSecretsWoClusterOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoClusterInput` via:
+//
+//	ClusterMachineSecretsWoClusterArgs{...}
+type ClusterMachineSecretsWoClusterInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoClusterOutput() ClusterMachineSecretsWoClusterOutput
+	ToClusterMachineSecretsWoClusterOutputWithContext(context.Context) ClusterMachineSecretsWoClusterOutput
+}
+
+type ClusterMachineSecretsWoClusterArgs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The cluster id
+	Id pulumi.StringInput `pulumi:"id"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The cluster secret
+	Secret pulumi.StringInput `pulumi:"secret"`
+}
+
+func (ClusterMachineSecretsWoClusterArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCluster)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsWoClusterArgs) ToClusterMachineSecretsWoClusterOutput() ClusterMachineSecretsWoClusterOutput {
+	return i.ToClusterMachineSecretsWoClusterOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoClusterArgs) ToClusterMachineSecretsWoClusterOutputWithContext(ctx context.Context) ClusterMachineSecretsWoClusterOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoClusterOutput)
+}
+
+func (i ClusterMachineSecretsWoClusterArgs) ToClusterMachineSecretsWoClusterPtrOutput() ClusterMachineSecretsWoClusterPtrOutput {
+	return i.ToClusterMachineSecretsWoClusterPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoClusterArgs) ToClusterMachineSecretsWoClusterPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoClusterPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoClusterOutput).ToClusterMachineSecretsWoClusterPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsWoClusterPtrInput is an input type that accepts ClusterMachineSecretsWoClusterArgs, ClusterMachineSecretsWoClusterPtr and ClusterMachineSecretsWoClusterPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoClusterPtrInput` via:
+//
+//	        ClusterMachineSecretsWoClusterArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsWoClusterPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoClusterPtrOutput() ClusterMachineSecretsWoClusterPtrOutput
+	ToClusterMachineSecretsWoClusterPtrOutputWithContext(context.Context) ClusterMachineSecretsWoClusterPtrOutput
+}
+
+type clusterMachineSecretsWoClusterPtrType ClusterMachineSecretsWoClusterArgs
+
+func ClusterMachineSecretsWoClusterPtr(v *ClusterMachineSecretsWoClusterArgs) ClusterMachineSecretsWoClusterPtrInput {
+	return (*clusterMachineSecretsWoClusterPtrType)(v)
+}
+
+func (*clusterMachineSecretsWoClusterPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCluster)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsWoClusterPtrType) ToClusterMachineSecretsWoClusterPtrOutput() ClusterMachineSecretsWoClusterPtrOutput {
+	return i.ToClusterMachineSecretsWoClusterPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsWoClusterPtrType) ToClusterMachineSecretsWoClusterPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoClusterPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoClusterPtrOutput)
+}
+
+type ClusterMachineSecretsWoClusterOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoClusterOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoCluster)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoClusterOutput) ToClusterMachineSecretsWoClusterOutput() ClusterMachineSecretsWoClusterOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoClusterOutput) ToClusterMachineSecretsWoClusterOutputWithContext(ctx context.Context) ClusterMachineSecretsWoClusterOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoClusterOutput) ToClusterMachineSecretsWoClusterPtrOutput() ClusterMachineSecretsWoClusterPtrOutput {
+	return o.ToClusterMachineSecretsWoClusterPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsWoClusterOutput) ToClusterMachineSecretsWoClusterPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoClusterPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsWoCluster) *ClusterMachineSecretsWoCluster {
+		return &v
+	}).(ClusterMachineSecretsWoClusterPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The cluster id
+func (o ClusterMachineSecretsWoClusterOutput) Id() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCluster) string { return v.Id }).(pulumi.StringOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The cluster secret
+func (o ClusterMachineSecretsWoClusterOutput) Secret() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoCluster) string { return v.Secret }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsWoClusterPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoClusterPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoCluster)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoClusterPtrOutput) ToClusterMachineSecretsWoClusterPtrOutput() ClusterMachineSecretsWoClusterPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoClusterPtrOutput) ToClusterMachineSecretsWoClusterPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoClusterPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoClusterPtrOutput) Elem() ClusterMachineSecretsWoClusterOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCluster) ClusterMachineSecretsWoCluster {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsWoCluster
+		return ret
+	}).(ClusterMachineSecretsWoClusterOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The cluster id
+func (o ClusterMachineSecretsWoClusterPtrOutput) Id() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCluster) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Id
+	}).(pulumi.StringPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The cluster secret
+func (o ClusterMachineSecretsWoClusterPtrOutput) Secret() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoCluster) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Secret
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsWoSecrets struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The aescbc encryption secret for the talos kubernetes cluster
+	AescbcEncryptionSecret *string `pulumi:"aescbcEncryptionSecret"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The bootstrap token for the talos kubernetes cluster
+	BootstrapToken string `pulumi:"bootstrapToken"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The secretbox encryption secret for the talos kubernetes cluster
+	SecretboxEncryptionSecret string `pulumi:"secretboxEncryptionSecret"`
+}
+
+// ClusterMachineSecretsWoSecretsInput is an input type that accepts ClusterMachineSecretsWoSecretsArgs and ClusterMachineSecretsWoSecretsOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoSecretsInput` via:
+//
+//	ClusterMachineSecretsWoSecretsArgs{...}
+type ClusterMachineSecretsWoSecretsInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoSecretsOutput() ClusterMachineSecretsWoSecretsOutput
+	ToClusterMachineSecretsWoSecretsOutputWithContext(context.Context) ClusterMachineSecretsWoSecretsOutput
+}
+
+type ClusterMachineSecretsWoSecretsArgs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The aescbc encryption secret for the talos kubernetes cluster
+	AescbcEncryptionSecret pulumi.StringPtrInput `pulumi:"aescbcEncryptionSecret"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The bootstrap token for the talos kubernetes cluster
+	BootstrapToken pulumi.StringInput `pulumi:"bootstrapToken"`
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The secretbox encryption secret for the talos kubernetes cluster
+	SecretboxEncryptionSecret pulumi.StringInput `pulumi:"secretboxEncryptionSecret"`
+}
+
+func (ClusterMachineSecretsWoSecretsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoSecrets)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsWoSecretsArgs) ToClusterMachineSecretsWoSecretsOutput() ClusterMachineSecretsWoSecretsOutput {
+	return i.ToClusterMachineSecretsWoSecretsOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoSecretsArgs) ToClusterMachineSecretsWoSecretsOutputWithContext(ctx context.Context) ClusterMachineSecretsWoSecretsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoSecretsOutput)
+}
+
+func (i ClusterMachineSecretsWoSecretsArgs) ToClusterMachineSecretsWoSecretsPtrOutput() ClusterMachineSecretsWoSecretsPtrOutput {
+	return i.ToClusterMachineSecretsWoSecretsPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoSecretsArgs) ToClusterMachineSecretsWoSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoSecretsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoSecretsOutput).ToClusterMachineSecretsWoSecretsPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsWoSecretsPtrInput is an input type that accepts ClusterMachineSecretsWoSecretsArgs, ClusterMachineSecretsWoSecretsPtr and ClusterMachineSecretsWoSecretsPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoSecretsPtrInput` via:
+//
+//	        ClusterMachineSecretsWoSecretsArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsWoSecretsPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoSecretsPtrOutput() ClusterMachineSecretsWoSecretsPtrOutput
+	ToClusterMachineSecretsWoSecretsPtrOutputWithContext(context.Context) ClusterMachineSecretsWoSecretsPtrOutput
+}
+
+type clusterMachineSecretsWoSecretsPtrType ClusterMachineSecretsWoSecretsArgs
+
+func ClusterMachineSecretsWoSecretsPtr(v *ClusterMachineSecretsWoSecretsArgs) ClusterMachineSecretsWoSecretsPtrInput {
+	return (*clusterMachineSecretsWoSecretsPtrType)(v)
+}
+
+func (*clusterMachineSecretsWoSecretsPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoSecrets)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsWoSecretsPtrType) ToClusterMachineSecretsWoSecretsPtrOutput() ClusterMachineSecretsWoSecretsPtrOutput {
+	return i.ToClusterMachineSecretsWoSecretsPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsWoSecretsPtrType) ToClusterMachineSecretsWoSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoSecretsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoSecretsPtrOutput)
+}
+
+type ClusterMachineSecretsWoSecretsOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoSecretsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoSecrets)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoSecretsOutput) ToClusterMachineSecretsWoSecretsOutput() ClusterMachineSecretsWoSecretsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoSecretsOutput) ToClusterMachineSecretsWoSecretsOutputWithContext(ctx context.Context) ClusterMachineSecretsWoSecretsOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoSecretsOutput) ToClusterMachineSecretsWoSecretsPtrOutput() ClusterMachineSecretsWoSecretsPtrOutput {
+	return o.ToClusterMachineSecretsWoSecretsPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsWoSecretsOutput) ToClusterMachineSecretsWoSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoSecretsPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsWoSecrets) *ClusterMachineSecretsWoSecrets {
+		return &v
+	}).(ClusterMachineSecretsWoSecretsPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The aescbc encryption secret for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoSecretsOutput) AescbcEncryptionSecret() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoSecrets) *string { return v.AescbcEncryptionSecret }).(pulumi.StringPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The bootstrap token for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoSecretsOutput) BootstrapToken() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoSecrets) string { return v.BootstrapToken }).(pulumi.StringOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The secretbox encryption secret for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoSecretsOutput) SecretboxEncryptionSecret() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoSecrets) string { return v.SecretboxEncryptionSecret }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsWoSecretsPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoSecretsPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoSecrets)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoSecretsPtrOutput) ToClusterMachineSecretsWoSecretsPtrOutput() ClusterMachineSecretsWoSecretsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoSecretsPtrOutput) ToClusterMachineSecretsWoSecretsPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoSecretsPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoSecretsPtrOutput) Elem() ClusterMachineSecretsWoSecretsOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoSecrets) ClusterMachineSecretsWoSecrets {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsWoSecrets
+		return ret
+	}).(ClusterMachineSecretsWoSecretsOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The aescbc encryption secret for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoSecretsPtrOutput) AescbcEncryptionSecret() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoSecrets) *string {
+		if v == nil {
+			return nil
+		}
+		return v.AescbcEncryptionSecret
+	}).(pulumi.StringPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The bootstrap token for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoSecretsPtrOutput) BootstrapToken() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoSecrets) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.BootstrapToken
+	}).(pulumi.StringPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The secretbox encryption secret for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoSecretsPtrOutput) SecretboxEncryptionSecret() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoSecrets) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.SecretboxEncryptionSecret
+	}).(pulumi.StringPtrOutput)
+}
+
+type ClusterMachineSecretsWoTrustdinfo struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The trustd token for the talos kubernetes cluster
+	Token string `pulumi:"token"`
+}
+
+// ClusterMachineSecretsWoTrustdinfoInput is an input type that accepts ClusterMachineSecretsWoTrustdinfoArgs and ClusterMachineSecretsWoTrustdinfoOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoTrustdinfoInput` via:
+//
+//	ClusterMachineSecretsWoTrustdinfoArgs{...}
+type ClusterMachineSecretsWoTrustdinfoInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoTrustdinfoOutput() ClusterMachineSecretsWoTrustdinfoOutput
+	ToClusterMachineSecretsWoTrustdinfoOutputWithContext(context.Context) ClusterMachineSecretsWoTrustdinfoOutput
+}
+
+type ClusterMachineSecretsWoTrustdinfoArgs struct {
+	// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+	// The trustd token for the talos kubernetes cluster
+	Token pulumi.StringInput `pulumi:"token"`
+}
+
+func (ClusterMachineSecretsWoTrustdinfoArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoTrustdinfo)(nil)).Elem()
+}
+
+func (i ClusterMachineSecretsWoTrustdinfoArgs) ToClusterMachineSecretsWoTrustdinfoOutput() ClusterMachineSecretsWoTrustdinfoOutput {
+	return i.ToClusterMachineSecretsWoTrustdinfoOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoTrustdinfoArgs) ToClusterMachineSecretsWoTrustdinfoOutputWithContext(ctx context.Context) ClusterMachineSecretsWoTrustdinfoOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoTrustdinfoOutput)
+}
+
+func (i ClusterMachineSecretsWoTrustdinfoArgs) ToClusterMachineSecretsWoTrustdinfoPtrOutput() ClusterMachineSecretsWoTrustdinfoPtrOutput {
+	return i.ToClusterMachineSecretsWoTrustdinfoPtrOutputWithContext(context.Background())
+}
+
+func (i ClusterMachineSecretsWoTrustdinfoArgs) ToClusterMachineSecretsWoTrustdinfoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoTrustdinfoPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoTrustdinfoOutput).ToClusterMachineSecretsWoTrustdinfoPtrOutputWithContext(ctx)
+}
+
+// ClusterMachineSecretsWoTrustdinfoPtrInput is an input type that accepts ClusterMachineSecretsWoTrustdinfoArgs, ClusterMachineSecretsWoTrustdinfoPtr and ClusterMachineSecretsWoTrustdinfoPtrOutput values.
+// You can construct a concrete instance of `ClusterMachineSecretsWoTrustdinfoPtrInput` via:
+//
+//	        ClusterMachineSecretsWoTrustdinfoArgs{...}
+//
+//	or:
+//
+//	        nil
+type ClusterMachineSecretsWoTrustdinfoPtrInput interface {
+	pulumi.Input
+
+	ToClusterMachineSecretsWoTrustdinfoPtrOutput() ClusterMachineSecretsWoTrustdinfoPtrOutput
+	ToClusterMachineSecretsWoTrustdinfoPtrOutputWithContext(context.Context) ClusterMachineSecretsWoTrustdinfoPtrOutput
+}
+
+type clusterMachineSecretsWoTrustdinfoPtrType ClusterMachineSecretsWoTrustdinfoArgs
+
+func ClusterMachineSecretsWoTrustdinfoPtr(v *ClusterMachineSecretsWoTrustdinfoArgs) ClusterMachineSecretsWoTrustdinfoPtrInput {
+	return (*clusterMachineSecretsWoTrustdinfoPtrType)(v)
+}
+
+func (*clusterMachineSecretsWoTrustdinfoPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoTrustdinfo)(nil)).Elem()
+}
+
+func (i *clusterMachineSecretsWoTrustdinfoPtrType) ToClusterMachineSecretsWoTrustdinfoPtrOutput() ClusterMachineSecretsWoTrustdinfoPtrOutput {
+	return i.ToClusterMachineSecretsWoTrustdinfoPtrOutputWithContext(context.Background())
+}
+
+func (i *clusterMachineSecretsWoTrustdinfoPtrType) ToClusterMachineSecretsWoTrustdinfoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoTrustdinfoPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(ClusterMachineSecretsWoTrustdinfoPtrOutput)
+}
+
+type ClusterMachineSecretsWoTrustdinfoOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoTrustdinfoOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*ClusterMachineSecretsWoTrustdinfo)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoTrustdinfoOutput) ToClusterMachineSecretsWoTrustdinfoOutput() ClusterMachineSecretsWoTrustdinfoOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoTrustdinfoOutput) ToClusterMachineSecretsWoTrustdinfoOutputWithContext(ctx context.Context) ClusterMachineSecretsWoTrustdinfoOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoTrustdinfoOutput) ToClusterMachineSecretsWoTrustdinfoPtrOutput() ClusterMachineSecretsWoTrustdinfoPtrOutput {
+	return o.ToClusterMachineSecretsWoTrustdinfoPtrOutputWithContext(context.Background())
+}
+
+func (o ClusterMachineSecretsWoTrustdinfoOutput) ToClusterMachineSecretsWoTrustdinfoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoTrustdinfoPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v ClusterMachineSecretsWoTrustdinfo) *ClusterMachineSecretsWoTrustdinfo {
+		return &v
+	}).(ClusterMachineSecretsWoTrustdinfoPtrOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The trustd token for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoTrustdinfoOutput) Token() pulumi.StringOutput {
+	return o.ApplyT(func(v ClusterMachineSecretsWoTrustdinfo) string { return v.Token }).(pulumi.StringOutput)
+}
+
+type ClusterMachineSecretsWoTrustdinfoPtrOutput struct{ *pulumi.OutputState }
+
+func (ClusterMachineSecretsWoTrustdinfoPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**ClusterMachineSecretsWoTrustdinfo)(nil)).Elem()
+}
+
+func (o ClusterMachineSecretsWoTrustdinfoPtrOutput) ToClusterMachineSecretsWoTrustdinfoPtrOutput() ClusterMachineSecretsWoTrustdinfoPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoTrustdinfoPtrOutput) ToClusterMachineSecretsWoTrustdinfoPtrOutputWithContext(ctx context.Context) ClusterMachineSecretsWoTrustdinfoPtrOutput {
+	return o
+}
+
+func (o ClusterMachineSecretsWoTrustdinfoPtrOutput) Elem() ClusterMachineSecretsWoTrustdinfoOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoTrustdinfo) ClusterMachineSecretsWoTrustdinfo {
+		if v != nil {
+			return *v
+		}
+		var ret ClusterMachineSecretsWoTrustdinfo
+		return ret
+	}).(ClusterMachineSecretsWoTrustdinfoOutput)
+}
+
+// **NOTE:** This field is write-only and its value will not be updated in state as part of read operations.
+// The trustd token for the talos kubernetes cluster
+func (o ClusterMachineSecretsWoTrustdinfoPtrOutput) Token() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *ClusterMachineSecretsWoTrustdinfo) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Token
+	}).(pulumi.StringPtrOutput)
+}
+
 type ClusterTimeouts struct {
 	// A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as "30s" or "2h45m". Valid time units are "s" (seconds), "m" (minutes), "h" (hours).
 	Create *string `pulumi:"create"`
@@ -6273,6 +9645,162 @@ func (o GetImageFactoryVersionsFiltersPtrOutput) StableVersionsOnly() pulumi.Boo
 	}).(pulumi.BoolPtrOutput)
 }
 
+type GetMachineConfigurationComponents struct {
+	// Whether to generate the etcd configuration (control plane only, workers never run etcd). Can only be disabled together with <span pulumi-lang-nodejs="`kubernetes`" pulumi-lang-dotnet="`Kubernetes`" pulumi-lang-go="`kubernetes`" pulumi-lang-python="`kubernetes`" pulumi-lang-yaml="`kubernetes`" pulumi-lang-java="`kubernetes`" pulumi-lang-hcl="`kubernetes`">`kubernetes`</span>. Defaults to true
+	Etcd *bool `pulumi:"etcd"`
+	// Whether to generate the Kubernetes configuration. Without it, <span pulumi-lang-nodejs="`clusterName`" pulumi-lang-dotnet="`ClusterName`" pulumi-lang-go="`clusterName`" pulumi-lang-python="`cluster_name`" pulumi-lang-yaml="`clusterName`" pulumi-lang-java="`clusterName`" pulumi-lang-hcl="`cluster_name`">`clusterName`</span> and <span pulumi-lang-nodejs="`clusterEndpoint`" pulumi-lang-dotnet="`ClusterEndpoint`" pulumi-lang-go="`clusterEndpoint`" pulumi-lang-python="`cluster_endpoint`" pulumi-lang-yaml="`clusterEndpoint`" pulumi-lang-java="`clusterEndpoint`" pulumi-lang-hcl="`cluster_endpoint`">`clusterEndpoint`</span> are still required by the schema but are not written to the generated configuration, and <span pulumi-lang-nodejs="`kubernetesVersion`" pulumi-lang-dotnet="`KubernetesVersion`" pulumi-lang-go="`kubernetesVersion`" pulumi-lang-python="`kubernetes_version`" pulumi-lang-yaml="`kubernetesVersion`" pulumi-lang-java="`kubernetesVersion`" pulumi-lang-hcl="`kubernetes_version`">`kubernetesVersion`</span> has no effect. A <span pulumi-lang-nodejs="`worker`" pulumi-lang-dotnet="`Worker`" pulumi-lang-go="`worker`" pulumi-lang-python="`worker`" pulumi-lang-yaml="`worker`" pulumi-lang-java="`worker`" pulumi-lang-hcl="`worker`">`worker`</span> configuration still contains the bootstrap token (`cluster.token`). Defaults to true
+	Kubernetes *bool `pulumi:"kubernetes"`
+}
+
+// GetMachineConfigurationComponentsInput is an input type that accepts GetMachineConfigurationComponentsArgs and GetMachineConfigurationComponentsOutput values.
+// You can construct a concrete instance of `GetMachineConfigurationComponentsInput` via:
+//
+//	GetMachineConfigurationComponentsArgs{...}
+type GetMachineConfigurationComponentsInput interface {
+	pulumi.Input
+
+	ToGetMachineConfigurationComponentsOutput() GetMachineConfigurationComponentsOutput
+	ToGetMachineConfigurationComponentsOutputWithContext(context.Context) GetMachineConfigurationComponentsOutput
+}
+
+type GetMachineConfigurationComponentsArgs struct {
+	// Whether to generate the etcd configuration (control plane only, workers never run etcd). Can only be disabled together with <span pulumi-lang-nodejs="`kubernetes`" pulumi-lang-dotnet="`Kubernetes`" pulumi-lang-go="`kubernetes`" pulumi-lang-python="`kubernetes`" pulumi-lang-yaml="`kubernetes`" pulumi-lang-java="`kubernetes`" pulumi-lang-hcl="`kubernetes`">`kubernetes`</span>. Defaults to true
+	Etcd pulumi.BoolPtrInput `pulumi:"etcd"`
+	// Whether to generate the Kubernetes configuration. Without it, <span pulumi-lang-nodejs="`clusterName`" pulumi-lang-dotnet="`ClusterName`" pulumi-lang-go="`clusterName`" pulumi-lang-python="`cluster_name`" pulumi-lang-yaml="`clusterName`" pulumi-lang-java="`clusterName`" pulumi-lang-hcl="`cluster_name`">`clusterName`</span> and <span pulumi-lang-nodejs="`clusterEndpoint`" pulumi-lang-dotnet="`ClusterEndpoint`" pulumi-lang-go="`clusterEndpoint`" pulumi-lang-python="`cluster_endpoint`" pulumi-lang-yaml="`clusterEndpoint`" pulumi-lang-java="`clusterEndpoint`" pulumi-lang-hcl="`cluster_endpoint`">`clusterEndpoint`</span> are still required by the schema but are not written to the generated configuration, and <span pulumi-lang-nodejs="`kubernetesVersion`" pulumi-lang-dotnet="`KubernetesVersion`" pulumi-lang-go="`kubernetesVersion`" pulumi-lang-python="`kubernetes_version`" pulumi-lang-yaml="`kubernetesVersion`" pulumi-lang-java="`kubernetesVersion`" pulumi-lang-hcl="`kubernetes_version`">`kubernetesVersion`</span> has no effect. A <span pulumi-lang-nodejs="`worker`" pulumi-lang-dotnet="`Worker`" pulumi-lang-go="`worker`" pulumi-lang-python="`worker`" pulumi-lang-yaml="`worker`" pulumi-lang-java="`worker`" pulumi-lang-hcl="`worker`">`worker`</span> configuration still contains the bootstrap token (`cluster.token`). Defaults to true
+	Kubernetes pulumi.BoolPtrInput `pulumi:"kubernetes"`
+}
+
+func (GetMachineConfigurationComponentsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*GetMachineConfigurationComponents)(nil)).Elem()
+}
+
+func (i GetMachineConfigurationComponentsArgs) ToGetMachineConfigurationComponentsOutput() GetMachineConfigurationComponentsOutput {
+	return i.ToGetMachineConfigurationComponentsOutputWithContext(context.Background())
+}
+
+func (i GetMachineConfigurationComponentsArgs) ToGetMachineConfigurationComponentsOutputWithContext(ctx context.Context) GetMachineConfigurationComponentsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(GetMachineConfigurationComponentsOutput)
+}
+
+func (i GetMachineConfigurationComponentsArgs) ToGetMachineConfigurationComponentsPtrOutput() GetMachineConfigurationComponentsPtrOutput {
+	return i.ToGetMachineConfigurationComponentsPtrOutputWithContext(context.Background())
+}
+
+func (i GetMachineConfigurationComponentsArgs) ToGetMachineConfigurationComponentsPtrOutputWithContext(ctx context.Context) GetMachineConfigurationComponentsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(GetMachineConfigurationComponentsOutput).ToGetMachineConfigurationComponentsPtrOutputWithContext(ctx)
+}
+
+// GetMachineConfigurationComponentsPtrInput is an input type that accepts GetMachineConfigurationComponentsArgs, GetMachineConfigurationComponentsPtr and GetMachineConfigurationComponentsPtrOutput values.
+// You can construct a concrete instance of `GetMachineConfigurationComponentsPtrInput` via:
+//
+//	        GetMachineConfigurationComponentsArgs{...}
+//
+//	or:
+//
+//	        nil
+type GetMachineConfigurationComponentsPtrInput interface {
+	pulumi.Input
+
+	ToGetMachineConfigurationComponentsPtrOutput() GetMachineConfigurationComponentsPtrOutput
+	ToGetMachineConfigurationComponentsPtrOutputWithContext(context.Context) GetMachineConfigurationComponentsPtrOutput
+}
+
+type getMachineConfigurationComponentsPtrType GetMachineConfigurationComponentsArgs
+
+func GetMachineConfigurationComponentsPtr(v *GetMachineConfigurationComponentsArgs) GetMachineConfigurationComponentsPtrInput {
+	return (*getMachineConfigurationComponentsPtrType)(v)
+}
+
+func (*getMachineConfigurationComponentsPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**GetMachineConfigurationComponents)(nil)).Elem()
+}
+
+func (i *getMachineConfigurationComponentsPtrType) ToGetMachineConfigurationComponentsPtrOutput() GetMachineConfigurationComponentsPtrOutput {
+	return i.ToGetMachineConfigurationComponentsPtrOutputWithContext(context.Background())
+}
+
+func (i *getMachineConfigurationComponentsPtrType) ToGetMachineConfigurationComponentsPtrOutputWithContext(ctx context.Context) GetMachineConfigurationComponentsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(GetMachineConfigurationComponentsPtrOutput)
+}
+
+type GetMachineConfigurationComponentsOutput struct{ *pulumi.OutputState }
+
+func (GetMachineConfigurationComponentsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*GetMachineConfigurationComponents)(nil)).Elem()
+}
+
+func (o GetMachineConfigurationComponentsOutput) ToGetMachineConfigurationComponentsOutput() GetMachineConfigurationComponentsOutput {
+	return o
+}
+
+func (o GetMachineConfigurationComponentsOutput) ToGetMachineConfigurationComponentsOutputWithContext(ctx context.Context) GetMachineConfigurationComponentsOutput {
+	return o
+}
+
+func (o GetMachineConfigurationComponentsOutput) ToGetMachineConfigurationComponentsPtrOutput() GetMachineConfigurationComponentsPtrOutput {
+	return o.ToGetMachineConfigurationComponentsPtrOutputWithContext(context.Background())
+}
+
+func (o GetMachineConfigurationComponentsOutput) ToGetMachineConfigurationComponentsPtrOutputWithContext(ctx context.Context) GetMachineConfigurationComponentsPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v GetMachineConfigurationComponents) *GetMachineConfigurationComponents {
+		return &v
+	}).(GetMachineConfigurationComponentsPtrOutput)
+}
+
+// Whether to generate the etcd configuration (control plane only, workers never run etcd). Can only be disabled together with <span pulumi-lang-nodejs="`kubernetes`" pulumi-lang-dotnet="`Kubernetes`" pulumi-lang-go="`kubernetes`" pulumi-lang-python="`kubernetes`" pulumi-lang-yaml="`kubernetes`" pulumi-lang-java="`kubernetes`" pulumi-lang-hcl="`kubernetes`">`kubernetes`</span>. Defaults to true
+func (o GetMachineConfigurationComponentsOutput) Etcd() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v GetMachineConfigurationComponents) *bool { return v.Etcd }).(pulumi.BoolPtrOutput)
+}
+
+// Whether to generate the Kubernetes configuration. Without it, <span pulumi-lang-nodejs="`clusterName`" pulumi-lang-dotnet="`ClusterName`" pulumi-lang-go="`clusterName`" pulumi-lang-python="`cluster_name`" pulumi-lang-yaml="`clusterName`" pulumi-lang-java="`clusterName`" pulumi-lang-hcl="`cluster_name`">`clusterName`</span> and <span pulumi-lang-nodejs="`clusterEndpoint`" pulumi-lang-dotnet="`ClusterEndpoint`" pulumi-lang-go="`clusterEndpoint`" pulumi-lang-python="`cluster_endpoint`" pulumi-lang-yaml="`clusterEndpoint`" pulumi-lang-java="`clusterEndpoint`" pulumi-lang-hcl="`cluster_endpoint`">`clusterEndpoint`</span> are still required by the schema but are not written to the generated configuration, and <span pulumi-lang-nodejs="`kubernetesVersion`" pulumi-lang-dotnet="`KubernetesVersion`" pulumi-lang-go="`kubernetesVersion`" pulumi-lang-python="`kubernetes_version`" pulumi-lang-yaml="`kubernetesVersion`" pulumi-lang-java="`kubernetesVersion`" pulumi-lang-hcl="`kubernetes_version`">`kubernetesVersion`</span> has no effect. A <span pulumi-lang-nodejs="`worker`" pulumi-lang-dotnet="`Worker`" pulumi-lang-go="`worker`" pulumi-lang-python="`worker`" pulumi-lang-yaml="`worker`" pulumi-lang-java="`worker`" pulumi-lang-hcl="`worker`">`worker`</span> configuration still contains the bootstrap token (`cluster.token`). Defaults to true
+func (o GetMachineConfigurationComponentsOutput) Kubernetes() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v GetMachineConfigurationComponents) *bool { return v.Kubernetes }).(pulumi.BoolPtrOutput)
+}
+
+type GetMachineConfigurationComponentsPtrOutput struct{ *pulumi.OutputState }
+
+func (GetMachineConfigurationComponentsPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**GetMachineConfigurationComponents)(nil)).Elem()
+}
+
+func (o GetMachineConfigurationComponentsPtrOutput) ToGetMachineConfigurationComponentsPtrOutput() GetMachineConfigurationComponentsPtrOutput {
+	return o
+}
+
+func (o GetMachineConfigurationComponentsPtrOutput) ToGetMachineConfigurationComponentsPtrOutputWithContext(ctx context.Context) GetMachineConfigurationComponentsPtrOutput {
+	return o
+}
+
+func (o GetMachineConfigurationComponentsPtrOutput) Elem() GetMachineConfigurationComponentsOutput {
+	return o.ApplyT(func(v *GetMachineConfigurationComponents) GetMachineConfigurationComponents {
+		if v != nil {
+			return *v
+		}
+		var ret GetMachineConfigurationComponents
+		return ret
+	}).(GetMachineConfigurationComponentsOutput)
+}
+
+// Whether to generate the etcd configuration (control plane only, workers never run etcd). Can only be disabled together with <span pulumi-lang-nodejs="`kubernetes`" pulumi-lang-dotnet="`Kubernetes`" pulumi-lang-go="`kubernetes`" pulumi-lang-python="`kubernetes`" pulumi-lang-yaml="`kubernetes`" pulumi-lang-java="`kubernetes`" pulumi-lang-hcl="`kubernetes`">`kubernetes`</span>. Defaults to true
+func (o GetMachineConfigurationComponentsPtrOutput) Etcd() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *GetMachineConfigurationComponents) *bool {
+		if v == nil {
+			return nil
+		}
+		return v.Etcd
+	}).(pulumi.BoolPtrOutput)
+}
+
+// Whether to generate the Kubernetes configuration. Without it, <span pulumi-lang-nodejs="`clusterName`" pulumi-lang-dotnet="`ClusterName`" pulumi-lang-go="`clusterName`" pulumi-lang-python="`cluster_name`" pulumi-lang-yaml="`clusterName`" pulumi-lang-java="`clusterName`" pulumi-lang-hcl="`cluster_name`">`clusterName`</span> and <span pulumi-lang-nodejs="`clusterEndpoint`" pulumi-lang-dotnet="`ClusterEndpoint`" pulumi-lang-go="`clusterEndpoint`" pulumi-lang-python="`cluster_endpoint`" pulumi-lang-yaml="`clusterEndpoint`" pulumi-lang-java="`clusterEndpoint`" pulumi-lang-hcl="`cluster_endpoint`">`clusterEndpoint`</span> are still required by the schema but are not written to the generated configuration, and <span pulumi-lang-nodejs="`kubernetesVersion`" pulumi-lang-dotnet="`KubernetesVersion`" pulumi-lang-go="`kubernetesVersion`" pulumi-lang-python="`kubernetes_version`" pulumi-lang-yaml="`kubernetesVersion`" pulumi-lang-java="`kubernetesVersion`" pulumi-lang-hcl="`kubernetes_version`">`kubernetesVersion`</span> has no effect. A <span pulumi-lang-nodejs="`worker`" pulumi-lang-dotnet="`Worker`" pulumi-lang-go="`worker`" pulumi-lang-python="`worker`" pulumi-lang-yaml="`worker`" pulumi-lang-java="`worker`" pulumi-lang-hcl="`worker`">`worker`</span> configuration still contains the bootstrap token (`cluster.token`). Defaults to true
+func (o GetMachineConfigurationComponentsPtrOutput) Kubernetes() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *GetMachineConfigurationComponents) *bool {
+		if v == nil {
+			return nil
+		}
+		return v.Kubernetes
+	}).(pulumi.BoolPtrOutput)
+}
+
 type GetMachineConfigurationMachineSecrets struct {
 	// The certs for the talos kubernetes cluster
 	Certs GetMachineConfigurationMachineSecretsCerts `pulumi:"certs"`
@@ -7005,25 +10533,28 @@ func (o GetMachineDisksClientConfigurationOutput) ClientKey() pulumi.StringOutpu
 }
 
 type GetMachineDisksDisk struct {
-	BusPath         string   `pulumi:"busPath"`
-	Cdrom           bool     `pulumi:"cdrom"`
-	DevPath         string   `pulumi:"devPath"`
-	FirmwareVersion string   `pulumi:"firmwareVersion"`
-	IoSize          float64  `pulumi:"ioSize"`
-	Modalias        string   `pulumi:"modalias"`
-	Model           string   `pulumi:"model"`
-	PrettySize      string   `pulumi:"prettySize"`
-	Readonly        bool     `pulumi:"readonly"`
-	Rotational      bool     `pulumi:"rotational"`
-	SecondaryDisks  []string `pulumi:"secondaryDisks"`
-	SectorSize      float64  `pulumi:"sectorSize"`
-	Serial          string   `pulumi:"serial"`
-	Size            float64  `pulumi:"size"`
-	SubSystem       string   `pulumi:"subSystem"`
-	Symlinks        []string `pulumi:"symlinks"`
-	Transport       string   `pulumi:"transport"`
-	Uuid            string   `pulumi:"uuid"`
-	Wwid            string   `pulumi:"wwid"`
+	BusPath          string   `pulumi:"busPath"`
+	Cdrom            bool     `pulumi:"cdrom"`
+	DevPath          string   `pulumi:"devPath"`
+	DeviceMapperKind string   `pulumi:"deviceMapperKind"`
+	DeviceMapperName string   `pulumi:"deviceMapperName"`
+	DeviceMapperUuid string   `pulumi:"deviceMapperUuid"`
+	FirmwareVersion  string   `pulumi:"firmwareVersion"`
+	IoSize           float64  `pulumi:"ioSize"`
+	Modalias         string   `pulumi:"modalias"`
+	Model            string   `pulumi:"model"`
+	PrettySize       string   `pulumi:"prettySize"`
+	Readonly         bool     `pulumi:"readonly"`
+	Rotational       bool     `pulumi:"rotational"`
+	SecondaryDisks   []string `pulumi:"secondaryDisks"`
+	SectorSize       float64  `pulumi:"sectorSize"`
+	Serial           string   `pulumi:"serial"`
+	Size             float64  `pulumi:"size"`
+	SubSystem        string   `pulumi:"subSystem"`
+	Symlinks         []string `pulumi:"symlinks"`
+	Transport        string   `pulumi:"transport"`
+	Uuid             string   `pulumi:"uuid"`
+	Wwid             string   `pulumi:"wwid"`
 }
 
 // GetMachineDisksDiskInput is an input type that accepts GetMachineDisksDiskArgs and GetMachineDisksDiskOutput values.
@@ -7038,25 +10569,28 @@ type GetMachineDisksDiskInput interface {
 }
 
 type GetMachineDisksDiskArgs struct {
-	BusPath         pulumi.StringInput      `pulumi:"busPath"`
-	Cdrom           pulumi.BoolInput        `pulumi:"cdrom"`
-	DevPath         pulumi.StringInput      `pulumi:"devPath"`
-	FirmwareVersion pulumi.StringInput      `pulumi:"firmwareVersion"`
-	IoSize          pulumi.Float64Input     `pulumi:"ioSize"`
-	Modalias        pulumi.StringInput      `pulumi:"modalias"`
-	Model           pulumi.StringInput      `pulumi:"model"`
-	PrettySize      pulumi.StringInput      `pulumi:"prettySize"`
-	Readonly        pulumi.BoolInput        `pulumi:"readonly"`
-	Rotational      pulumi.BoolInput        `pulumi:"rotational"`
-	SecondaryDisks  pulumi.StringArrayInput `pulumi:"secondaryDisks"`
-	SectorSize      pulumi.Float64Input     `pulumi:"sectorSize"`
-	Serial          pulumi.StringInput      `pulumi:"serial"`
-	Size            pulumi.Float64Input     `pulumi:"size"`
-	SubSystem       pulumi.StringInput      `pulumi:"subSystem"`
-	Symlinks        pulumi.StringArrayInput `pulumi:"symlinks"`
-	Transport       pulumi.StringInput      `pulumi:"transport"`
-	Uuid            pulumi.StringInput      `pulumi:"uuid"`
-	Wwid            pulumi.StringInput      `pulumi:"wwid"`
+	BusPath          pulumi.StringInput      `pulumi:"busPath"`
+	Cdrom            pulumi.BoolInput        `pulumi:"cdrom"`
+	DevPath          pulumi.StringInput      `pulumi:"devPath"`
+	DeviceMapperKind pulumi.StringInput      `pulumi:"deviceMapperKind"`
+	DeviceMapperName pulumi.StringInput      `pulumi:"deviceMapperName"`
+	DeviceMapperUuid pulumi.StringInput      `pulumi:"deviceMapperUuid"`
+	FirmwareVersion  pulumi.StringInput      `pulumi:"firmwareVersion"`
+	IoSize           pulumi.Float64Input     `pulumi:"ioSize"`
+	Modalias         pulumi.StringInput      `pulumi:"modalias"`
+	Model            pulumi.StringInput      `pulumi:"model"`
+	PrettySize       pulumi.StringInput      `pulumi:"prettySize"`
+	Readonly         pulumi.BoolInput        `pulumi:"readonly"`
+	Rotational       pulumi.BoolInput        `pulumi:"rotational"`
+	SecondaryDisks   pulumi.StringArrayInput `pulumi:"secondaryDisks"`
+	SectorSize       pulumi.Float64Input     `pulumi:"sectorSize"`
+	Serial           pulumi.StringInput      `pulumi:"serial"`
+	Size             pulumi.Float64Input     `pulumi:"size"`
+	SubSystem        pulumi.StringInput      `pulumi:"subSystem"`
+	Symlinks         pulumi.StringArrayInput `pulumi:"symlinks"`
+	Transport        pulumi.StringInput      `pulumi:"transport"`
+	Uuid             pulumi.StringInput      `pulumi:"uuid"`
+	Wwid             pulumi.StringInput      `pulumi:"wwid"`
 }
 
 func (GetMachineDisksDiskArgs) ElementType() reflect.Type {
@@ -7120,6 +10654,18 @@ func (o GetMachineDisksDiskOutput) Cdrom() pulumi.BoolOutput {
 
 func (o GetMachineDisksDiskOutput) DevPath() pulumi.StringOutput {
 	return o.ApplyT(func(v GetMachineDisksDisk) string { return v.DevPath }).(pulumi.StringOutput)
+}
+
+func (o GetMachineDisksDiskOutput) DeviceMapperKind() pulumi.StringOutput {
+	return o.ApplyT(func(v GetMachineDisksDisk) string { return v.DeviceMapperKind }).(pulumi.StringOutput)
+}
+
+func (o GetMachineDisksDiskOutput) DeviceMapperName() pulumi.StringOutput {
+	return o.ApplyT(func(v GetMachineDisksDisk) string { return v.DeviceMapperName }).(pulumi.StringOutput)
+}
+
+func (o GetMachineDisksDiskOutput) DeviceMapperUuid() pulumi.StringOutput {
+	return o.ApplyT(func(v GetMachineDisksDisk) string { return v.DeviceMapperUuid }).(pulumi.StringOutput)
 }
 
 func (o GetMachineDisksDiskOutput) FirmwareVersion() pulumi.StringOutput {
@@ -7354,6 +10900,46 @@ func init() {
 	pulumi.RegisterInputType(reflect.TypeOf((*ClusterKubeconfigKubernetesClientConfigurationPtrInput)(nil)).Elem(), ClusterKubeconfigKubernetesClientConfigurationArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*ClusterKubeconfigTimeoutsInput)(nil)).Elem(), ClusterKubeconfigTimeoutsArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*ClusterKubeconfigTimeoutsPtrInput)(nil)).Elem(), ClusterKubeconfigTimeoutsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsInput)(nil)).Elem(), ClusterMachineSecretsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsPtrInput)(nil)).Elem(), ClusterMachineSecretsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsInput)(nil)).Elem(), ClusterMachineSecretsCertsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsPtrInput)(nil)).Elem(), ClusterMachineSecretsCertsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsEtcdInput)(nil)).Elem(), ClusterMachineSecretsCertsEtcdArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsEtcdPtrInput)(nil)).Elem(), ClusterMachineSecretsCertsEtcdArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsK8sInput)(nil)).Elem(), ClusterMachineSecretsCertsK8sArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsK8sPtrInput)(nil)).Elem(), ClusterMachineSecretsCertsK8sArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsK8sAggregatorInput)(nil)).Elem(), ClusterMachineSecretsCertsK8sAggregatorArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsK8sAggregatorPtrInput)(nil)).Elem(), ClusterMachineSecretsCertsK8sAggregatorArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsK8sServiceaccountInput)(nil)).Elem(), ClusterMachineSecretsCertsK8sServiceaccountArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsK8sServiceaccountPtrInput)(nil)).Elem(), ClusterMachineSecretsCertsK8sServiceaccountArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsOsInput)(nil)).Elem(), ClusterMachineSecretsCertsOsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsCertsOsPtrInput)(nil)).Elem(), ClusterMachineSecretsCertsOsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsClusterInput)(nil)).Elem(), ClusterMachineSecretsClusterArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsClusterPtrInput)(nil)).Elem(), ClusterMachineSecretsClusterArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsSecretsInput)(nil)).Elem(), ClusterMachineSecretsSecretsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsSecretsPtrInput)(nil)).Elem(), ClusterMachineSecretsSecretsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsTrustdinfoInput)(nil)).Elem(), ClusterMachineSecretsTrustdinfoArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsTrustdinfoPtrInput)(nil)).Elem(), ClusterMachineSecretsTrustdinfoArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoInput)(nil)).Elem(), ClusterMachineSecretsWoArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoPtrInput)(nil)).Elem(), ClusterMachineSecretsWoArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsInput)(nil)).Elem(), ClusterMachineSecretsWoCertsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsPtrInput)(nil)).Elem(), ClusterMachineSecretsWoCertsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsEtcdInput)(nil)).Elem(), ClusterMachineSecretsWoCertsEtcdArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsEtcdPtrInput)(nil)).Elem(), ClusterMachineSecretsWoCertsEtcdArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsK8sInput)(nil)).Elem(), ClusterMachineSecretsWoCertsK8sArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsK8sPtrInput)(nil)).Elem(), ClusterMachineSecretsWoCertsK8sArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsK8sAggregatorInput)(nil)).Elem(), ClusterMachineSecretsWoCertsK8sAggregatorArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsK8sAggregatorPtrInput)(nil)).Elem(), ClusterMachineSecretsWoCertsK8sAggregatorArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsK8sServiceaccountInput)(nil)).Elem(), ClusterMachineSecretsWoCertsK8sServiceaccountArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsK8sServiceaccountPtrInput)(nil)).Elem(), ClusterMachineSecretsWoCertsK8sServiceaccountArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsOsInput)(nil)).Elem(), ClusterMachineSecretsWoCertsOsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoCertsOsPtrInput)(nil)).Elem(), ClusterMachineSecretsWoCertsOsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoClusterInput)(nil)).Elem(), ClusterMachineSecretsWoClusterArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoClusterPtrInput)(nil)).Elem(), ClusterMachineSecretsWoClusterArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoSecretsInput)(nil)).Elem(), ClusterMachineSecretsWoSecretsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoSecretsPtrInput)(nil)).Elem(), ClusterMachineSecretsWoSecretsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoTrustdinfoInput)(nil)).Elem(), ClusterMachineSecretsWoTrustdinfoArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*ClusterMachineSecretsWoTrustdinfoPtrInput)(nil)).Elem(), ClusterMachineSecretsWoTrustdinfoArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*ClusterTimeoutsInput)(nil)).Elem(), ClusterTimeoutsArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*ClusterTimeoutsPtrInput)(nil)).Elem(), ClusterTimeoutsArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*MachineBootstrapClientConfigurationInput)(nil)).Elem(), MachineBootstrapClientConfigurationArgs{})
@@ -7421,6 +11007,8 @@ func init() {
 	pulumi.RegisterInputType(reflect.TypeOf((*GetImageFactoryUrlsUrlsInput)(nil)).Elem(), GetImageFactoryUrlsUrlsArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GetImageFactoryVersionsFiltersInput)(nil)).Elem(), GetImageFactoryVersionsFiltersArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GetImageFactoryVersionsFiltersPtrInput)(nil)).Elem(), GetImageFactoryVersionsFiltersArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*GetMachineConfigurationComponentsInput)(nil)).Elem(), GetMachineConfigurationComponentsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*GetMachineConfigurationComponentsPtrInput)(nil)).Elem(), GetMachineConfigurationComponentsArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GetMachineConfigurationMachineSecretsInput)(nil)).Elem(), GetMachineConfigurationMachineSecretsArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GetMachineConfigurationMachineSecretsCertsInput)(nil)).Elem(), GetMachineConfigurationMachineSecretsCertsArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GetMachineConfigurationMachineSecretsCertsEtcdInput)(nil)).Elem(), GetMachineConfigurationMachineSecretsCertsEtcdArgs{})
@@ -7446,6 +11034,46 @@ func init() {
 	pulumi.RegisterOutputType(ClusterKubeconfigKubernetesClientConfigurationPtrOutput{})
 	pulumi.RegisterOutputType(ClusterKubeconfigTimeoutsOutput{})
 	pulumi.RegisterOutputType(ClusterKubeconfigTimeoutsPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsEtcdOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsEtcdPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsK8sOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsK8sPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsK8sAggregatorOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsK8sAggregatorPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsK8sServiceaccountOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsK8sServiceaccountPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsOsOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsCertsOsPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsClusterOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsClusterPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsSecretsOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsSecretsPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsTrustdinfoOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsTrustdinfoPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsEtcdOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsEtcdPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsK8sOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsK8sPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsK8sAggregatorOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsK8sAggregatorPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsK8sServiceaccountOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsK8sServiceaccountPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsOsOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoCertsOsPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoClusterOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoClusterPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoSecretsOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoSecretsPtrOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoTrustdinfoOutput{})
+	pulumi.RegisterOutputType(ClusterMachineSecretsWoTrustdinfoPtrOutput{})
 	pulumi.RegisterOutputType(ClusterTimeoutsOutput{})
 	pulumi.RegisterOutputType(ClusterTimeoutsPtrOutput{})
 	pulumi.RegisterOutputType(MachineBootstrapClientConfigurationOutput{})
@@ -7513,6 +11141,8 @@ func init() {
 	pulumi.RegisterOutputType(GetImageFactoryUrlsUrlsOutput{})
 	pulumi.RegisterOutputType(GetImageFactoryVersionsFiltersOutput{})
 	pulumi.RegisterOutputType(GetImageFactoryVersionsFiltersPtrOutput{})
+	pulumi.RegisterOutputType(GetMachineConfigurationComponentsOutput{})
+	pulumi.RegisterOutputType(GetMachineConfigurationComponentsPtrOutput{})
 	pulumi.RegisterOutputType(GetMachineConfigurationMachineSecretsOutput{})
 	pulumi.RegisterOutputType(GetMachineConfigurationMachineSecretsCertsOutput{})
 	pulumi.RegisterOutputType(GetMachineConfigurationMachineSecretsCertsEtcdOutput{})

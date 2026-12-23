@@ -16,7 +16,7 @@ import (
 	"github.com/Jasstkn/talos-az-lab/internal/foundation"
 )
 
-var talosImageVersion = regexp.MustCompile(`^v1\.14\.[0-9]+$`)
+var talosImageVersion = regexp.MustCompile(`^v1\.15\.[0-9]+$`)
 var talosImageStorageAccount = regexp.MustCompile(`^talosimg[a-f0-9]{12}$`)
 
 func StageTalosImage(ctx context.Context, accountName, version string) (string, error) {

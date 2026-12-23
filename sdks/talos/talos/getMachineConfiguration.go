@@ -29,6 +29,7 @@ func GetMachineConfiguration(ctx *pulumi.Context, args *GetMachineConfigurationA
 type GetMachineConfigurationArgs struct {
 	ClusterEndpoint   string                                `pulumi:"clusterEndpoint"`
 	ClusterName       string                                `pulumi:"clusterName"`
+	Components        *GetMachineConfigurationComponents    `pulumi:"components"`
 	ConfigPatches     []string                              `pulumi:"configPatches"`
 	Docs              *bool                                 `pulumi:"docs"`
 	Examples          *bool                                 `pulumi:"examples"`
@@ -42,6 +43,7 @@ type GetMachineConfigurationArgs struct {
 type GetMachineConfigurationResult struct {
 	ClusterEndpoint      string                                `pulumi:"clusterEndpoint"`
 	ClusterName          string                                `pulumi:"clusterName"`
+	Components           *GetMachineConfigurationComponents    `pulumi:"components"`
 	ConfigPatches        []string                              `pulumi:"configPatches"`
 	Docs                 *bool                                 `pulumi:"docs"`
 	Examples             *bool                                 `pulumi:"examples"`
@@ -65,6 +67,7 @@ func GetMachineConfigurationOutput(ctx *pulumi.Context, args GetMachineConfigura
 type GetMachineConfigurationOutputArgs struct {
 	ClusterEndpoint   pulumi.StringInput                         `pulumi:"clusterEndpoint"`
 	ClusterName       pulumi.StringInput                         `pulumi:"clusterName"`
+	Components        GetMachineConfigurationComponentsPtrInput  `pulumi:"components"`
 	ConfigPatches     pulumi.StringArrayInput                    `pulumi:"configPatches"`
 	Docs              pulumi.BoolPtrInput                        `pulumi:"docs"`
 	Examples          pulumi.BoolPtrInput                        `pulumi:"examples"`
@@ -99,6 +102,10 @@ func (o GetMachineConfigurationResultOutput) ClusterEndpoint() pulumi.StringOutp
 
 func (o GetMachineConfigurationResultOutput) ClusterName() pulumi.StringOutput {
 	return o.ApplyT(func(v GetMachineConfigurationResult) string { return v.ClusterName }).(pulumi.StringOutput)
+}
+
+func (o GetMachineConfigurationResultOutput) Components() GetMachineConfigurationComponentsPtrOutput {
+	return o.ApplyT(func(v GetMachineConfigurationResult) *GetMachineConfigurationComponents { return v.Components }).(GetMachineConfigurationComponentsPtrOutput)
 }
 
 func (o GetMachineConfigurationResultOutput) ConfigPatches() pulumi.StringArrayOutput {

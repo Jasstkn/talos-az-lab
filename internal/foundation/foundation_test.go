@@ -32,7 +32,11 @@ func (m *mocks) NewResource(args pulumi.MockResourceArgs) (string, resource.Prop
 	}
 	if args.TypeToken == "talos:index/machineSecrets:MachineSecrets" {
 		out["machineSecrets"] = resource.NewObjectProperty(resource.PropertyMap{})
-		out["clientConfiguration"] = resource.NewObjectProperty(resource.PropertyMap{})
+		out["clientConfiguration"] = resource.NewObjectProperty(resource.PropertyMap{
+			"caCertificate":     resource.NewStringProperty("test-ca"),
+			"clientCertificate": resource.NewStringProperty("test-certificate"),
+			"clientKey":         resource.NewStringProperty("test-key"),
+		})
 	}
 	return "/subscriptions/test/resourceGroups/test/" + args.Name, out, nil
 }
@@ -45,6 +49,9 @@ func (m *mocks) Call(args pulumi.MockCallArgs) (resource.PropertyMap, error) {
 		return resource.PropertyMap{
 			"machineConfiguration": resource.NewStringProperty(m.machineConfiguration),
 		}, nil
+	}
+	if args.Token == "talos:index/getClientConfiguration:getClientConfiguration" {
+		return resource.PropertyMap{"talosConfig": resource.NewStringProperty("test-client-config")}, nil
 	}
 	return resource.PropertyMap{}, nil
 }

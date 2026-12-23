@@ -130,10 +130,20 @@ func (s Settings) Validate() error {
 			talos.Config["lab:configFile"] != "../../.local/lab.dev.json" {
 			return errors.New("talos stack secrets provider or Azure scope is invalid")
 		}
-		if enabled := fmt.Sprint(talos.Config["lab:enableTalosNodes"]); enabled != "true" && enabled != "false" {
+		enabled := fmt.Sprint(talos.Config["lab:enableTalosNodes"])
+		if enabled != "true" && enabled != "false" {
 			return errors.New("Talos node flag must be true or false")
 		}
-		if fmt.Sprint(talos.Config["lab:enableTalosNodes"]) == "true" {
+		if bootstrap, ok := talos.Config["lab:bootstrapCluster"]; ok {
+			value := fmt.Sprint(bootstrap)
+			if value != "true" && value != "false" {
+				return errors.New("Talos bootstrap flag must be true or false")
+			}
+			if value == "true" && enabled != "true" {
+				return errors.New("Talos bootstrap requires enabled nodes")
+			}
+		}
+		if enabled == "true" {
 			parsedLab, err := config.Decode(strings.NewReader(s.LabConfig))
 			if err != nil {
 				return err
