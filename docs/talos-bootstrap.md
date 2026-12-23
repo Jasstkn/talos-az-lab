@@ -71,7 +71,10 @@ creates no billable Azure resources.
   enable it on an existing cluster without reconciling its state. If bootstrap
   succeeds but the response or state update is lost, inspect the cluster and
   restore or import the bootstrap resource instead of blindly retrying.
-  Cilium, kubeconfig delivery and Kubernetes health checks remain separate.
+  An independent Cilium platform stack exists but has not been deployed or
+  integrated with the workflow. Kubeconfig delivery and Kubernetes health
+  checks remain separate. Do not treat successful machine configuration as a
+  ready cluster.
 - Provider behavior, image staging, secret propagation through the real Azure
   provider, custom-data visibility, Talos boot and effective networking have
   not been integration-tested in Azure. Unit tests use Pulumi mocks and do not

@@ -55,7 +55,9 @@ appear as the router, so restrictive Tailscale grants are essential.
    are still gated by `lab:enableTalosNodes` and protected deployment approval.
    A separately gated protected resource can perform one-time etcd bootstrap
    from a runner with private Talos API access; it does not install Cilium.
-   The workflow lacks that private access. See the
+   The workflow lacks that private access. The separate
+   [Cilium platform stack](cilium.md) is not deployed or wired into the
+   workflow. See the
    [first-boot design and threat model](talos-bootstrap.md).
 3. **Router:** Tailscale [documents](https://tailscale.com/docs/features/workload-identity-federation)
    Azure managed-identity discovery on clients >=1.106.0. Tenant audience app,
@@ -98,8 +100,8 @@ appear as the router, so restrictive Tailscale grants are essential.
 4. Implement an independent temporary router using short-lived WIF; prove
    enrollment, route authorization, UDP/relay and removal.
 5. After explicit approval, validate first-boot custom-data exposure,
-   persistent secret handling and node boot with a disposable node. Implement
-   a separately gated one-time etcd bootstrap, Cilium, health and upgrade gates.
+   persistent secret handling and node boot. Verify the separately gated
+   one-time etcd bootstrap, Cilium, health and upgrade gates.
 6. Install pinned Cilium and Tailscale Operator, scope RBAC/grants and test
    private access, DNS, services and unauthorized users. Remove the router.
 7. Implement protected OIDC deployments, trusted previews, stack isolation,

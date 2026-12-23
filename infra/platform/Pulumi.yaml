@@ -1,0 +1,3 @@
+name: talos-az-lab-platform
+runtime: go
+description: Opt-in Cilium networking for the private Talos cluster
