@@ -1,7 +1,7 @@
 # Architecture, validation and implementation plan
 
-Validated against linked documentation on 2026-12-21. This is a staged
-foundation, not a working cluster.
+The reference deployment was verified on 2026-12-23. It is a single-control-
+plane lab, not a highly available or production-ready cluster.
 
 ## Current scope
 
@@ -14,8 +14,10 @@ Standard LB with one public egress IP and explicit TCP/UDP outbound SNAT. There
 are no inbound LB rules. `infra/management` creates the independently managed
 router identity and optionally creates a private Ubuntu router VM. All
 projects default to refusing provisioning; the router also defaults to off.
-The foundation and optional router VM have been deployed through GitHub
-Actions; the router has enrolled in Tailscale. Node routing remains untested.
+The foundation, three Talos VMs and optional router VM have been deployed.
+An operator bootstrapped etcd and installed Cilium over the private route.
+All three nodes were Ready, and DNS, Services and cross-node pod traffic
+were verified. The router remains required for administrative access.
 
 The node NSG allows traffic among explicitly listed node IPs and TCP 6443 and
 50000 from the router IP, then denies other inbound traffic. First-boot Talos
@@ -38,13 +40,11 @@ appear as the router, so restrictive Tailscale grants are essential.
    The [provider](https://github.com/siderolabs/terraform-provider-talos/tree/v0.13.0-beta.1/docs)
    supplies machine secrets/configuration, machine, bootstrap, cluster,
    kubeconfig and health resources/data sources. This version is a prerelease;
-   Talos 1.15 configuration generation has been tested locally, but its full
-   lifecycle and Azure integration have not. Lifecycle operations, Pulumi
-   secrets propagation, write-only and ephemeral behavior through the bridge
-   remain **unverified**. Do not equate generation with working lifecycle
-   support. Pin both the bridge and provider, and review provider provenance
-   and Pulumi's current supply-chain advisories before adopting.
-2. **Talos first boot is implemented but not yet verified in Azure:** the
+   Talos 1.15 configuration, Azure first boot and a single protected bootstrap
+   have been tested. Upgrade, recovery, write-only and ephemeral behavior
+   through the bridge remain **unverified**. Pin both the bridge and provider,
+   and review provider provenance and Pulumi's supply-chain advisories.
+2. **Talos first boot has been verified in Azure:** the
    pinned Talos provider generates separate control-plane/worker configs from
    protected persistent machine secrets; Pulumi marks both secrets and VM
    custom data as secret. Azure VM custom data is immutable after creation and
@@ -56,15 +56,15 @@ appear as the router, so restrictive Tailscale grants are essential.
    A separately gated protected resource can perform one-time etcd bootstrap
    from a runner with private Talos API access; it does not install Cilium.
    The workflow lacks that private access. The separate
-   [Cilium platform stack](cilium.md) is not deployed or wired into the
-   workflow. See the
+   [Cilium platform stack](cilium.md) was applied from a private operator but
+   is not wired into the workflow. See the
    [first-boot design and threat model](talos-bootstrap.md).
 3. **Router:** Tailscale [documents](https://tailscale.com/docs/features/workload-identity-federation)
    Azure managed-identity discovery on clients >=1.106.0. Tenant audience app,
    service principal, exact identity subject, scopes, routes and grants still
-   require administrator setup. The router has enrolled and been reached
-   over Tailscale. Subnet routing, grants for all intended clients and
-   direct UDP and DERP fallback behind LB SNAT remain unverified end-to-end.
+   require administrator setup. The router and node routes were used to reach
+   Talos and Kubernetes. Grants for all intended clients and direct UDP and
+   DERP fallback behind LB SNAT remain unverified end-to-end.
 4. **Operator:** [auth-mode API proxy](https://tailscale.com/docs/kubernetes-operator/api-server-access)
    impersonates Tailscale users or tagged node identities; RBAC and grants
    must explicitly authorize each. [Operator WIF](https://tailscale.com/docs/kubernetes-operator/manage-and-configure/workload-identity-federation)

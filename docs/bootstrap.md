@@ -103,9 +103,10 @@ CLI session rather than the hosted runner's unrelated managed identity.
 
 `.github/workflows/deploy.yaml` runs on pushes to `main` or manual dispatch,
 after approval of the `bootstrap` environment. It previews and updates the
-bootstrap, infrastructure and management stacks in that order. This remains
-a foundation-only workflow, not an end-to-end cluster deployment. GitHub OIDC
-and foundation deployment have been verified on a hosted runner.
+bootstrap, infrastructure and management stacks in that order, followed by
+the optional Talos stack when configured. It does not install the platform or
+provide the private route needed for initial etcd bootstrap. GitHub OIDC and
+the foundation and node deployments have been verified on a hosted runner.
 
 An administrator must first create and protect the `bootstrap` environment and
 configure the repository's main-branch protections. Bootstrap the deployment
