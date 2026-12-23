@@ -2,10 +2,9 @@ package teardown
 
 import (
 	"context"
-	"crypto/ed25519"
-	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,8 +13,6 @@ import (
 
 	"github.com/Jasstkn/talos-az-lab/internal/config"
 	"github.com/Jasstkn/talos-az-lab/internal/deploy"
-	"github.com/Jasstkn/talos-az-lab/internal/foundation"
-	"golang.org/x/crypto/ssh"
 )
 
 const (
@@ -235,56 +232,12 @@ func workspace(t *testing.T) string {
 	return root
 }
 
-func azureSettings(t *testing.T) deploy.Settings {
-	t.Helper()
-	s := settings(t)
-	lab, err := config.Decode(strings.NewReader(s.LabConfig))
-	if err != nil {
-		t.Fatal(err)
-	}
-	lab.BootstrapSubnetCIDR = "10.10.2.0/24"
-	encoded, err := json.Marshal(lab)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.LabConfig = string(encoded)
-	prefix := "/subscriptions/" + subscription + "/resourceGroups/" + lab.Name + "/providers/"
-	s.TalosConfig = fmt.Sprintf(`secretsprovider: azurekeyvault://vault.vault.azure.net/keys/talos
-encryptedkey: ciphertext
-config:
-  azure-native:subscriptionId: sub
-  azure-native:tenantId: tenant
-  lab:configFile: ../../.local/lab.dev.json
-  lab:approvedToProvision: "true"
-  lab:enableTalosNodes: "true"
-  lab:bootstrapCluster: "true"
-  lab:bootstrapMode: azure
-  lab:talosVersion: v1.15.0
-  lab:kubernetesVersion: v1.36.8
-  lab:bootstrapSubnetID: %sMicrosoft.Network/virtualNetworks/vnet/subnets/bootstrap
-  lab:bootstrapIdentityID: %sMicrosoft.ManagedIdentity/userAssignedIdentities/%s-bootstrap
-  lab:bootstrapScriptStorageAccount: %s
-  lab:bootstrapMarkerStorageAccount: %s
-  lab:bootstrapMarkerContainer: bootstrap-markers
-`, prefix, prefix, lab.Name, foundation.BootstrapStorageName("s", subscription, lab.Name),
-		foundation.BootstrapStorageName("m", subscription, lab.Name))
-	public, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	key, err := ssh.NewPublicKey(public)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.TalosProvisioningKey = strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))
-	return s
-}
-
-func TestTeardownStagesAndGuardsExecution(t *testing.T) {
+func TestTeardownSingleDispatchAndGuards(t *testing.T) {
 	suspended, destroyed := false, false
 	protected, pkiProtected, pkiPresent := true, true, true
 	providerPresent, releasePresent, platformPresent, platformProtected := true, true, true, true
 	unsafePreview := false
+	failUnprotect := false
 	s := settings(t)
 	lab, err := config.Decode(strings.NewReader(s.LabConfig))
 	if err != nil {
@@ -305,11 +258,6 @@ func TestTeardownStagesAndGuardsExecution(t *testing.T) {
 		case args[2] == "upload":
 			suspended = true
 			return nil, nil
-		case args[2] == "show":
-			return []byte(`"fixture-etag"`), nil
-		case args[2] == "delete":
-			suspended = false
-			return nil, nil
 		default:
 			return []byte(fmt.Sprintf(`{"exists":%t}`, suspended)), nil
 		}
@@ -328,7 +276,29 @@ func TestTeardownStagesAndGuardsExecution(t *testing.T) {
 			}
 			return checkpointWithPKI(protected, !destroyed, pkiPresent, pkiProtected), nil
 		}
+		if args[0] == "state" && args[1] == "unprotect" {
+			if !suspended {
+				t.Fatal("unprotection must follow suspension")
+			}
+			if failUnprotect {
+				return nil, errors.New("unprotection failed")
+			}
+			if isPlatform {
+				if args[2] != platformRelease || !destroyed {
+					t.Fatal("only Cilium may be unprotected after cluster deletion")
+				}
+				platformProtected = false
+			} else {
+				if args[2] != bootstrapURN || args[3] != machineSecretsURN {
+					t.Fatal("unexpected Talos unprotection scope")
+				}
+				protected, pkiProtected = false, false
+			}
+		}
 		if isPlatform && args[0] == "state" && args[1] == "remove" {
+			if !destroyed || platformProtected {
+				t.Fatal("platform state must remain protected until the cluster is deleted")
+			}
 			switch args[2] {
 			case platformRelease:
 				releasePresent = false
@@ -360,63 +330,36 @@ func TestTeardownStagesAndGuardsExecution(t *testing.T) {
 			return previewFixture(targets), nil
 		}
 		if args[0] == "up" {
-			if !contains(args, "--plan") {
+			if !contains(args, "--plan") || !contains(args, machineSecretsURN) || !contains(args, bootstrapURN) {
 				t.Fatal("update must enforce the reviewed plan")
 			}
-			if contains(args, machineSecretsURN) {
-				pkiPresent = false
-			} else {
-				destroyed = true
-			}
+			destroyed, pkiPresent = true, false
 		}
 		return nil, nil
 	}
-	run := func(phase, confirmation string) error {
-		return Run(context.Background(), workspace(t), "storage123", phase, confirmation, s, runner, azure)
+	run := func(confirmation string) error {
+		return Run(context.Background(), workspace(t), "storage123", confirmation, s, runner, azure)
 	}
-	if err := run("delete", "DELETE CLUSTER"); err == nil || destroyed {
-		t.Fatal("unprepared and protected deletion must fail")
-	}
-	protected = false
-	if err := run("delete", "DELETE CLUSTER"); err == nil || destroyed {
-		t.Fatal("deletion without a suspension marker must fail")
-	}
-	protected = true
-	if err := run("prepare", "wrong"); err == nil || suspended {
+	if err := run("wrong"); err == nil || suspended {
 		t.Fatal("invalid confirmation must fail before suspension")
 	}
-	if err := run("prepare", "DELETE CLUSTER"); err != nil || !suspended || destroyed {
-		t.Fatalf("preparation must only suspend deployment: %v", err)
-	}
-	if err := run("delete", "DELETE CLUSTER"); err == nil || destroyed {
-		t.Fatal("protected bootstrap must prevent deletion")
-	}
-	protected = false
-	if err := run("delete", "DELETE CLUSTER"); err == nil || destroyed {
-		t.Fatal("protected platform release must prevent deletion")
-	}
-	platformProtected = false
 	unsafePreview = true
-	if err := run("delete", "DELETE CLUSTER"); err == nil || destroyed {
+	if err := run("DELETE CLUSTER"); err == nil || destroyed || !suspended {
 		t.Fatal("unexpected preview deletion must block execution")
 	}
 	unsafePreview = false
-	if err := run("delete", "DELETE CLUSTER"); err != nil || !destroyed || !suspended || platformPresent {
-		t.Fatalf("guarded deletion failed: %v", err)
+	protected, pkiProtected = true, true
+	if err := run("DELETE CLUSTER"); err == nil || destroyed {
+		t.Fatal("a previous suspension must block a retry")
 	}
-	if err := run("purge-pki", "DELETE CLUSTER"); err == nil || !pkiPresent {
-		t.Fatal("protected PKI must prevent removal")
+	suspended, protected, pkiProtected = false, true, true
+	failUnprotect = true
+	if err := run("DELETE CLUSTER"); err == nil || destroyed || !suspended || !pkiPresent {
+		t.Fatal("failed unprotection must leave deployment suspended and cluster intact")
 	}
-	pkiProtected = false
-	if err := run("purge-pki", "DELETE CLUSTER"); err != nil || pkiPresent {
-		t.Fatalf("guarded PKI deletion failed: %v", err)
-	}
-	if err := run("resume", "RECREATE CLUSTER"); err == nil || !suspended {
-		t.Fatal("recreation without Azure-side bootstrap must fail")
-	}
-	s = azureSettings(t)
-	if err := run("resume", "RECREATE CLUSTER"); err != nil || suspended {
-		t.Fatalf("fresh Azure-side bootstrap could not be resumed: %v", err)
+	suspended, failUnprotect = false, false
+	if err := run("DELETE CLUSTER"); err != nil || !destroyed || pkiPresent || !suspended || platformPresent {
+		t.Fatalf("single-dispatch teardown failed: %v", err)
 	}
 }
 

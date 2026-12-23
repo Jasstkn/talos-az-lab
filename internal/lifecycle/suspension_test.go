@@ -73,27 +73,3 @@ func TestSuspendUsesConditionalCreate(t *testing.T) {
 		t.Fatalf("suspension failed: %v", err)
 	}
 }
-
-func TestResumeUsesConditionalDeletion(t *testing.T) {
-	calls := 0
-	err := Resume(context.Background(), "storage123", func(_ context.Context, args ...string) ([]byte, error) {
-		calls++
-		switch calls {
-		case 1, 2:
-			return []byte(`{"exists":true}`), nil
-		case 3:
-			return []byte(`"fixture-etag"`), nil
-		case 4:
-			if !strings.Contains(strings.Join(args, " "), "--if-match fixture-etag") {
-				t.Fatal("marker deletion must be conditional on the observed version")
-			}
-			return nil, nil
-		default:
-			t.Fatal("unexpected Azure call")
-			return nil, nil
-		}
-	})
-	if err != nil || calls != 4 {
-		t.Fatalf("resume failed: %v", err)
-	}
-}

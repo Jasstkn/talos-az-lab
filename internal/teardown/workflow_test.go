@@ -36,6 +36,14 @@ func TestWorkflowIsManualProtectedAndSerializedWithDeployment(t *testing.T) {
 	if len(teardown.On) != 1 || teardown.On["workflow_dispatch"] == nil {
 		t.Fatal("cluster teardown must only be manually dispatched")
 	}
+	dispatch, ok := teardown.On["workflow_dispatch"].(map[string]any)
+	if !ok {
+		t.Fatal("cluster teardown dispatch is invalid")
+	}
+	inputs, ok := dispatch["inputs"].(map[string]any)
+	if !ok || len(inputs) != 1 || inputs["confirmation"] == nil {
+		t.Fatal("cluster teardown must require only one confirmation")
+	}
 	if teardown.Concurrency.Group == "" || teardown.Concurrency.Group != deploy.Concurrency.Group ||
 		teardown.Concurrency.CancelInProgress {
 		t.Fatal("cluster teardown must serialize with deployment without cancellation")

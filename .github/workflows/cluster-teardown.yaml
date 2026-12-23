@@ -2,13 +2,8 @@ name: Cluster-only teardown
 on:
   workflow_dispatch:
     inputs:
-      phase:
-        description: "Select a documented cluster lifecycle phase"
-        required: true
-        type: choice
-        options: [prepare, delete, purge-pki, resume]
       confirmation:
-        description: "Type DELETE CLUSTER (or RECREATE CLUSTER for resume)"
+        description: "Type DELETE CLUSTER"
         required: true
         type: string
 
@@ -51,7 +46,6 @@ jobs:
       - name: Run guarded cluster teardown
         run: go run ./cmd/teardown
         env:
-          TEARDOWN_PHASE: ${{ inputs.phase }}
           TEARDOWN_CONFIRMATION: ${{ inputs.confirmation }}
           AZURE_TOKEN_CREDENTIALS: AzureCLICredential
           PULUMI_CONFIG_PASSPHRASE: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}

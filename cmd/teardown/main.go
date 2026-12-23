@@ -21,7 +21,7 @@ func main() {
 		os.Exit(1)
 	}
 	if err := teardown.Run(context.Background(), ".", os.Getenv("AZURE_STORAGE_ACCOUNT"),
-		os.Getenv("TEARDOWN_PHASE"), os.Getenv("TEARDOWN_CONFIRMATION"),
+		os.Getenv("TEARDOWN_CONFIRMATION"),
 		deploy.SettingsFromEnvironment(), teardown.Pulumi, lifecycle.AzureCLI); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

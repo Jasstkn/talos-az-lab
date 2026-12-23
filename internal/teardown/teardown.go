@@ -20,6 +20,7 @@ import (
 
 const urnPrefix = "urn:pulumi:dev::talos-az-lab-talos::"
 const machineSecretsURN = urnPrefix + "talos:index/machineSecrets:MachineSecrets::cluster-secrets"
+const bootstrapURN = urnPrefix + "talos:index/machineBootstrap:MachineBootstrap::etcd-bootstrap"
 
 var targetTypes = map[string][]string{
 	"azure-native:compute:Image":                    {"talos-azure-amd64"},
@@ -340,7 +341,7 @@ func verifyPreview(raw []byte, targets []string, allowStackUpdate bool) error {
 	return nil
 }
 
-func writeConfig(root string, s deploy.Settings, deleteSecrets bool) error {
+func writeConfig(root string, s deploy.Settings) error {
 	var stack map[string]any
 	if err := yaml.Unmarshal([]byte(s.TalosConfig), &stack); err != nil {
 		return fmt.Errorf("decode Talos configuration: %w", err)
@@ -352,7 +353,7 @@ func writeConfig(root string, s deploy.Settings, deleteSecrets bool) error {
 	values["lab:enableTalosNodes"] = "false"
 	values["lab:bootstrapCluster"] = "false"
 	delete(values, "lab:bootstrapMode")
-	values["lab:deleteClusterSecrets"] = fmt.Sprint(deleteSecrets)
+	values["lab:deleteClusterSecrets"] = "true"
 	data, err := yaml.Marshal(stack)
 	if err != nil {
 		return fmt.Errorf("encode teardown configuration: %w", err)
@@ -480,11 +481,9 @@ func removePlatform(ctx context.Context, dir string, provider, release bool, run
 	return nil
 }
 
-func Run(ctx context.Context, root, account, phase, confirmation string, s deploy.Settings, run Runner, az lifecycle.AzureCommand) error {
-	if (phase == "resume" && confirmation != "RECREATE CLUSTER") ||
-		(phase != "resume" && confirmation != "DELETE CLUSTER") ||
-		(phase != "prepare" && phase != "delete" && phase != "purge-pki" && phase != "resume") {
-		return errors.New("select a valid phase and provide its exact confirmation")
+func Run(ctx context.Context, root, account, confirmation string, s deploy.Settings, run Runner, az lifecycle.AzureCommand) error {
+	if confirmation != "DELETE CLUSTER" {
+		return errors.New("confirmation must be DELETE CLUSTER")
 	}
 	if err := s.Validate(); err != nil {
 		return err
@@ -494,7 +493,7 @@ func Run(ctx context.Context, root, account, phase, confirmation string, s deplo
 	}
 	dir := filepath.Join(root, "infra", "talos")
 	platformDir := filepath.Join(root, "infra", "platform")
-	if err := writeConfig(root, s, phase == "purge-pki"); err != nil {
+	if err := writeConfig(root, s); err != nil {
 		return err
 	}
 	if err := selectTalos(ctx, dir, run); err != nil {
@@ -508,139 +507,77 @@ func Run(ctx context.Context, root, account, phase, confirmation string, s deplo
 	if err != nil {
 		return fmt.Errorf("decode lab configuration: %w", err)
 	}
-	secretMode := "protected"
-	if phase == "purge-pki" {
-		secretMode = "unprotected"
-	} else if phase == "resume" {
-		secretMode = "absent"
-	}
-	targets, vms, err := inventoryWithSecrets(raw, s.SubscriptionID, s.TenantID, lab.Name, phase == "prepare", secretMode)
+	targets, vms, err := inventory(raw, s.SubscriptionID, s.TenantID, lab.Name, true)
 	if err != nil {
 		return err
 	}
-	if phase != "prepare" {
-		suspended, err := lifecycle.Suspended(ctx, account, az)
-		if err != nil {
-			return err
-		}
-		if !suspended {
-			return errors.New("deployment is not suspended; run the prepare phase first")
-		}
+	if len(vms) != 3 {
+		return errors.New("teardown requires the three existing node VMs")
 	}
-	if phase == "prepare" && len(vms) != 3 {
-		return errors.New("preparation requires the three existing node VMs")
+	if err := verifyVMs(ctx, az, vms); err != nil {
+		return err
 	}
-	if phase == "prepare" || phase == "delete" {
-		if err := verifyVMs(ctx, az, vms); err != nil {
-			return err
-		}
-		plaintext, err := run(ctx, dir, "stack", "export", "--show-secrets", "--stack", "dev", "--non-interactive")
-		if err != nil {
-			return fmt.Errorf("inspect Talos cluster identity: %w", err)
-		}
-		ca, err := kubernetesCA(plaintext)
-		if err != nil {
-			return err
-		}
-		platform, exists, err := platformCheckpoint(ctx, platformDir, run)
-		if err != nil {
-			return err
-		}
-		var provider, release bool
-		if exists {
-			provider, release, err = inspectPlatform(platform, ca, "https://"+lab.ControlPlaneIP+":6443", phase == "delete")
-			if err != nil {
-				return err
-			}
-		}
-		if phase == "prepare" {
-			if err := lifecycle.Suspend(ctx, account, az); err != nil {
-				return err
-			}
-			fmt.Println("Deployment suspended. Follow the documented operator unprotection steps.")
-			return nil
-		}
-		if err := selectTalos(ctx, dir, run); err != nil {
-			return err
-		}
-		if len(targets) > 0 {
-			if err := applyPlan(ctx, dir, targets, false, run); err != nil {
-				return err
-			}
-		}
-		if err := waitForNodesGone(ctx, az, lab.Name); err != nil {
-			return err
-		}
-		raw, err = run(ctx, dir, "stack", "export", "--stack", "dev", "--non-interactive")
-		if err != nil {
-			return fmt.Errorf("verify Talos checkpoint: %w", err)
-		}
-		remaining, _, err := inventory(raw, s.SubscriptionID, s.TenantID, lab.Name, false)
-		if err != nil || len(remaining) != 0 {
-			return errors.New("cluster compute teardown could not be verified")
-		}
-		if exists {
-			platform, exists, err = platformCheckpoint(ctx, platformDir, run)
-			if err != nil || !exists {
-				return errors.New("platform state changed during teardown")
-			}
-			provider, release, err = inspectPlatform(platform, ca, "https://"+lab.ControlPlaneIP+":6443", true)
-			if err != nil {
-				return err
-			}
-			if err := removePlatform(ctx, platformDir, provider, release, run); err != nil {
-				return err
-			}
-		}
-		fmt.Println("Cluster compute and platform state removed. Follow the documented PKI unprotection step.")
-		return nil
+	plaintext, err := run(ctx, dir, "stack", "export", "--show-secrets", "--stack", "dev", "--non-interactive")
+	if err != nil {
+		return fmt.Errorf("inspect Talos cluster identity: %w", err)
 	}
-	if len(targets) != 0 {
-		return errors.New("cluster compute must be removed before continuing")
-	}
-	gone, err := nodesAbsent(ctx, az, lab.Name)
+	ca, err := kubernetesCA(plaintext)
 	if err != nil {
 		return err
 	}
-	if !gone {
-		return errors.New("node VMs or OS disks still exist")
-	}
-	_, exists, err := platformCheckpoint(ctx, platformDir, run)
+	platform, exists, err := platformCheckpoint(ctx, platformDir, run)
 	if err != nil {
 		return err
 	}
+	var provider, release bool
 	if exists {
-		return errors.New("platform stack still exists")
-	}
-	if phase == "resume" {
-		var stack struct {
-			Config map[string]any `yaml:"config"`
-		}
-		if err := yaml.Unmarshal([]byte(s.TalosConfig), &stack); err != nil ||
-			fmt.Sprint(stack.Config["lab:enableTalosNodes"]) != "true" ||
-			fmt.Sprint(stack.Config["lab:bootstrapCluster"]) != "true" ||
-			stack.Config["lab:bootstrapMode"] != "azure" {
-			return errors.New("recreation requires an explicitly configured fresh Azure-side bootstrap")
-		}
-		if err := lifecycle.Resume(ctx, account, az); err != nil {
+		provider, release, err = inspectPlatform(platform, ca, "https://"+lab.ControlPlaneIP+":6443", false)
+		if err != nil {
 			return err
 		}
-		fmt.Println("Deployment resumed. The next deployment will create new Talos PKI.")
-		return nil
+	}
+	if err := lifecycle.Suspend(ctx, account, az); err != nil {
+		return err
 	}
 	if err := selectTalos(ctx, dir, run); err != nil {
 		return err
 	}
-	if err := applyPlan(ctx, dir, []string{machineSecretsURN}, true, run); err != nil {
+	if _, err := run(ctx, dir, "state", "unprotect", bootstrapURN, machineSecretsURN, "--stack", "dev", "--yes", "--non-interactive"); err != nil {
+		return fmt.Errorf("unprotect cluster records; deployment remains suspended: %w", err)
+	}
+	targets = append(targets, machineSecretsURN)
+	if err := applyPlan(ctx, dir, targets, true, run); err != nil {
+		return err
+	}
+	if err := waitForNodesGone(ctx, az, lab.Name); err != nil {
 		return err
 	}
 	raw, err = run(ctx, dir, "stack", "export", "--stack", "dev", "--non-interactive")
 	if err != nil {
-		return fmt.Errorf("verify Talos PKI removal: %w", err)
+		return fmt.Errorf("verify Talos teardown: %w", err)
 	}
 	remaining, _, err := inventoryWithSecrets(raw, s.SubscriptionID, s.TenantID, lab.Name, false, "absent")
 	if err != nil || len(remaining) != 0 {
-		return errors.New("Talos PKI removal could not be verified")
+		return errors.New("Talos compute and PKI removal could not be verified")
 	}
+	if exists {
+		platform, exists, err = platformCheckpoint(ctx, platformDir, run)
+		if err != nil || !exists {
+			return errors.New("platform state changed during teardown")
+		}
+		provider, release, err = inspectPlatform(platform, ca, "https://"+lab.ControlPlaneIP+":6443", false)
+		if err != nil {
+			return err
+		}
+		if release {
+			if _, err := run(ctx, platformDir, "state", "unprotect", platformRelease, "--stack", "dev", "--yes", "--non-interactive"); err != nil {
+				return fmt.Errorf("unprotect Cilium state; deployment remains suspended: %w", err)
+			}
+		}
+		if err := removePlatform(ctx, platformDir, provider, release, run); err != nil {
+			return err
+		}
+	}
+	fmt.Println("Cluster and platform state removed. Deployment remains suspended.")
 	return nil
 }

@@ -53,8 +53,11 @@ func Suspended(ctx context.Context, account string, run AzureCommand) (bool, err
 
 func Suspend(ctx context.Context, account string, run AzureCommand) error {
 	suspended, err := Suspended(ctx, account, run)
-	if err != nil || suspended {
+	if err != nil {
 		return err
+	}
+	if suspended {
+		return errors.New("deployment is already suspended; inspect the previous teardown before proceeding")
 	}
 	file, err := os.CreateTemp("", "talos-cluster-suspension-*")
 	if err != nil {
@@ -72,32 +75,6 @@ func Suspend(ctx context.Context, account string, run AzureCommand) error {
 		"--account-name", account, "--container-name", "talos", "--name", marker,
 		"--file", file.Name(), "--if-none-match", "*", "--output", "none", "--only-show-errors"); err != nil {
 		return fmt.Errorf("create lifecycle suspension; inspect storage before retrying: %w", err)
-	}
-	return nil
-}
-
-func Resume(ctx context.Context, account string, run AzureCommand) error {
-	suspended, err := Suspended(ctx, account, run)
-	if err != nil {
-		return err
-	}
-	if !suspended {
-		return errors.New("cluster deployment is not suspended")
-	}
-	output, err := run(ctx, "storage", "blob", "show", "--auth-mode", "login",
-		"--account-name", account, "--container-name", "talos", "--name", marker,
-		"--query", "properties.etag", "--output", "json", "--only-show-errors")
-	if err != nil {
-		return fmt.Errorf("read lifecycle marker version: %w", err)
-	}
-	var etag string
-	if err := json.Unmarshal(output, &etag); err != nil || etag == "" {
-		return errors.New("lifecycle marker has an invalid version")
-	}
-	if _, err := run(ctx, "storage", "blob", "delete", "--auth-mode", "login",
-		"--account-name", account, "--container-name", "talos", "--name", marker,
-		"--if-match", etag, "--output", "none", "--only-show-errors"); err != nil {
-		return fmt.Errorf("remove lifecycle suspension: %w", err)
 	}
 	return nil
 }
