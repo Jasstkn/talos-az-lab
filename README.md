@@ -45,4 +45,7 @@ production-ready configuration.
 Other documentation: [security](docs/security.md), [recovery](docs/recovery.md),
 [architecture](docs/architecture.md) and the
 [Talos first-boot design and limitations](docs/talos-bootstrap.md). See
-[Cilium platform](docs/cilium.md) for its prerequisites and limitations.
+[Cilium platform](docs/cilium.md) for its prerequisites and limitations. The
+manual [cluster-only teardown](docs/cluster-teardown.md) preserves the router
+and shared infrastructure; a fresh cluster requires Azure-side bootstrap
+prerequisites and a new Cilium installation.

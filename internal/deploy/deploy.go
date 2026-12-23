@@ -33,6 +33,20 @@ type Settings struct {
 	TalosProvisioningKey  string
 }
 
+func SettingsFromEnvironment() Settings {
+	return Settings{
+		BootstrapConfig: os.Getenv("PULUMI_BOOTSTRAP_CONFIG"), InfrastructureConfig: os.Getenv("PULUMI_INFRASTRUCTURE_CONFIG"),
+		ManagementConfig: os.Getenv("PULUMI_MANAGEMENT_CONFIG"), TalosConfig: os.Getenv("PULUMI_TALOS_CONFIG"),
+		LabConfig: os.Getenv("LAB_CONFIG_JSON"), Repository: os.Getenv("GITHUB_REPOSITORY"),
+		RepositoryOwnerID: os.Getenv("GITHUB_REPOSITORY_OWNER_ID"), RepositoryID: os.Getenv("GITHUB_REPOSITORY_ID"),
+		SubscriptionID: os.Getenv("AZURE_SUBSCRIPTION_ID"), TenantID: os.Getenv("AZURE_TENANT_ID"),
+		VaultName: os.Getenv("AZURE_KEY_VAULT_NAME"), TailscaleClientID: os.Getenv("TAILSCALE_ROUTER_CLIENT_ID"),
+		TailscaleAudience:     os.Getenv("TAILSCALE_ROUTER_AUDIENCE"),
+		RouterProvisioningKey: os.Getenv("AZURE_ROUTER_PROVISIONING_PUBLIC_KEY"),
+		TalosProvisioningKey:  os.Getenv("AZURE_TALOS_PROVISIONING_PUBLIC_KEY"),
+	}
+}
+
 type stackConfig struct {
 	EncryptionSalt  string         `yaml:"encryptionsalt"`
 	SecretsProvider string         `yaml:"secretsprovider"`
@@ -119,6 +133,9 @@ func (s Settings) Validate() error {
 		}
 		if fmt.Sprint(talos.Config["lab:approvedToProvision"]) != "true" {
 			return errors.New("talos stack is not approved to provision")
+		}
+		if value, ok := talos.Config["lab:deleteClusterSecrets"]; ok && fmt.Sprint(value) != "false" {
+			return errors.New("normal deployment cannot delete Talos machine secrets")
 		}
 		provider := "azurekeyvault://" + s.VaultName + ".vault.azure.net/keys/talos"
 		version := strings.TrimPrefix(talos.SecretsProvider, provider+"/")

@@ -1,7 +1,8 @@
 # Recovery and lifecycle
 
-The cluster, router and automated backups are not implemented. Do not treat
-these notes as a tested disaster-recovery runbook.
+The cluster and router exist, but automated backups and post-deletion recovery
+are not implemented. Do not treat these notes as a tested disaster-recovery
+runbook. See [cluster-only teardown](cluster-teardown.md) before deleting nodes.
 
 - Preserve the bootstrap passphrase and a separate protected state backup
   outside the Azure state resource group. Verify restoration on isolated

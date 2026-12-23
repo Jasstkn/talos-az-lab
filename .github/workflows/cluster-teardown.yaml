@@ -1,0 +1,66 @@
+name: Cluster-only teardown
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "Select a documented cluster lifecycle phase"
+        required: true
+        type: choice
+        options: [prepare, delete, purge-pki, resume]
+      confirmation:
+        description: "Type DELETE CLUSTER (or RECREATE CLUSTER for resume)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  teardown:
+    if: github.ref == 'refs/heads/main'
+    environment: bootstrap
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      AZURE_STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+      AZURE_KEY_VAULT_NAME: ${{ vars.AZURE_KEY_VAULT_NAME }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_CORE_OUTPUT: none
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: azure/login@514eba5804f0f7e4d1ff10eb33856fe14bc5f3f2 # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7
+        with:
+          pulumi-version: 3.282.0
+      - name: Run guarded cluster teardown
+        run: go run ./cmd/teardown
+        env:
+          TEARDOWN_PHASE: ${{ inputs.phase }}
+          TEARDOWN_CONFIRMATION: ${{ inputs.confirmation }}
+          AZURE_TOKEN_CREDENTIALS: AzureCLICredential
+          PULUMI_CONFIG_PASSPHRASE: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}
+          PULUMI_BOOTSTRAP_CONFIG: ${{ secrets.PULUMI_BOOTSTRAP_CONFIG }}
+          PULUMI_INFRASTRUCTURE_CONFIG: ${{ secrets.PULUMI_INFRASTRUCTURE_CONFIG }}
+          PULUMI_MANAGEMENT_CONFIG: ${{ secrets.PULUMI_MANAGEMENT_CONFIG }}
+          PULUMI_TALOS_CONFIG: ${{ secrets.PULUMI_TALOS_CONFIG }}
+          LAB_CONFIG_JSON: ${{ secrets.LAB_CONFIG_JSON }}
+          TAILSCALE_ROUTER_CLIENT_ID: ${{ vars.TAILSCALE_ROUTER_CLIENT_ID }}
+          TAILSCALE_ROUTER_AUDIENCE: ${{ vars.TAILSCALE_ROUTER_AUDIENCE }}
+          AZURE_ROUTER_PROVISIONING_PUBLIC_KEY: ${{ vars.AZURE_ROUTER_PROVISIONING_PUBLIC_KEY }}
+          AZURE_TALOS_PROVISIONING_PUBLIC_KEY: ${{ vars.AZURE_TALOS_PROVISIONING_PUBLIC_KEY }}
