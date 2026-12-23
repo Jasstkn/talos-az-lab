@@ -17,6 +17,7 @@ func main() {
 		BootstrapConfig:       os.Getenv("PULUMI_BOOTSTRAP_CONFIG"),
 		InfrastructureConfig:  os.Getenv("PULUMI_INFRASTRUCTURE_CONFIG"),
 		ManagementConfig:      os.Getenv("PULUMI_MANAGEMENT_CONFIG"),
+		TalosConfig:           os.Getenv("PULUMI_TALOS_CONFIG"),
 		LabConfig:             os.Getenv("LAB_CONFIG_JSON"),
 		Repository:            os.Getenv("GITHUB_REPOSITORY"),
 		RepositoryOwnerID:     os.Getenv("GITHUB_REPOSITORY_OWNER_ID"),
