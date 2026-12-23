@@ -25,6 +25,6 @@ func main() {
 		if imageStorageEnabled && subscriptionID == "" {
 			return fmt.Errorf("Talos image storage requires azure-native:subscriptionId")
 		}
-		return foundation.NetworkWithTalosImageStorage(ctx, lab, subscriptionID, imageStorageEnabled)
+		return foundation.NetworkWithBootstrapEgress(ctx, lab, subscriptionID, imageStorageEnabled, c.GetBool("enableBootstrapEgress"))
 	})
 }

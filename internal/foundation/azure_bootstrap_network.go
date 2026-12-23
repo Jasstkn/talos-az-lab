@@ -20,22 +20,26 @@ func BootstrapStorageName(kind, subscriptionID, resourceGroup string) string {
 }
 
 func createBootstrapInfrastructure(ctx *pulumi.Context, c config.Lab, subscriptionID string,
-	rg *resources.ResourceGroup, vnet *network.VirtualNetwork,
+	rg *resources.ResourceGroup, vnet *network.VirtualNetwork, bootstrapEgress bool,
 ) (*network.Subnet, error) {
-	publicIP, err := network.NewPublicIPAddress(ctx, "bootstrap-egress", &network.PublicIPAddressArgs{
-		ResourceGroupName: rg.Name, Location: rg.Location,
-		Sku:                      &network.PublicIPAddressSkuArgs{Name: pulumi.String("Standard")},
-		PublicIPAllocationMethod: pulumi.String("Static"), PublicIPAddressVersion: pulumi.String("IPv4"),
-	})
-	if err != nil {
-		return nil, err
-	}
-	nat, err := network.NewNatGateway(ctx, "bootstrap-egress", &network.NatGatewayArgs{
-		ResourceGroupName: rg.Name, Location: rg.Location, Sku: &network.NatGatewaySkuArgs{Name: pulumi.String("Standard")},
-		PublicIpAddresses: network.SubResourceArray{&network.SubResourceArgs{Id: publicIP.ID()}},
-	})
-	if err != nil {
-		return nil, err
+	var natGateway network.SubResourcePtrInput
+	if bootstrapEgress {
+		publicIP, err := network.NewPublicIPAddress(ctx, "bootstrap-egress", &network.PublicIPAddressArgs{
+			ResourceGroupName: rg.Name, Location: rg.Location,
+			Sku:                      &network.PublicIPAddressSkuArgs{Name: pulumi.String("Standard")},
+			PublicIPAllocationMethod: pulumi.String("Static"), PublicIPAddressVersion: pulumi.String("IPv4"),
+		})
+		if err != nil {
+			return nil, err
+		}
+		nat, err := network.NewNatGateway(ctx, "bootstrap-egress", &network.NatGatewayArgs{
+			ResourceGroupName: rg.Name, Location: rg.Location, Sku: &network.NatGatewaySkuArgs{Name: pulumi.String("Standard")},
+			PublicIpAddresses: network.SubResourceArray{&network.SubResourceArgs{Id: publicIP.ID()}},
+		})
+		if err != nil {
+			return nil, err
+		}
+		natGateway = &network.SubResourceArgs{Id: nat.ID()}
 	}
 	nsg, err := network.NewNetworkSecurityGroup(ctx, "bootstrap", &network.NetworkSecurityGroupArgs{
 		ResourceGroupName: rg.Name, Location: rg.Location,
@@ -52,7 +56,7 @@ func createBootstrapInfrastructure(ctx *pulumi.Context, c config.Lab, subscripti
 	subnet, err := network.NewSubnet(ctx, "bootstrap", &network.SubnetArgs{
 		ResourceGroupName: rg.Name, VirtualNetworkName: vnet.Name,
 		SubnetName: pulumi.String("bootstrap"), AddressPrefix: pulumi.String(c.BootstrapSubnetCIDR),
-		DefaultOutboundAccess: pulumi.Bool(false), NatGateway: &network.SubResourceArgs{Id: nat.ID()},
+		DefaultOutboundAccess: pulumi.Bool(false), NatGateway: natGateway,
 		NetworkSecurityGroup: &network.NetworkSecurityGroupTypeArgs{Id: nsg.ID()},
 		Delegations: network.DelegationArray{&network.DelegationArgs{
 			Name: pulumi.String("container-instances"), ServiceName: pulumi.String("Microsoft.ContainerInstance/containerGroups"),

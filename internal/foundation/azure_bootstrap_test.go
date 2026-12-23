@@ -101,7 +101,7 @@ func TestAzureBootstrapInfrastructureIsScopedAndProtected(t *testing.T) {
 	c.BootstrapSubnetCIDR = "10.10.2.0/24"
 	m := &mocks{}
 	err = pulumi.RunErr(func(ctx *pulumi.Context) error {
-		return NetworkWithTalosImageStorage(ctx, c, "sub", false)
+		return NetworkWithBootstrapEgress(ctx, c, "sub", false, true)
 	}, pulumi.WithMocks("lab", "test", m))
 	if err != nil {
 		t.Fatal(err)
@@ -151,6 +151,25 @@ func TestAzureBootstrapInfrastructureIsScopedAndProtected(t *testing.T) {
 		if input["allowSharedKeyAccess"].BoolValue() != (account.Name == "bootstrap-s") {
 			t.Fatal("only the deployment script file account may allow shared keys")
 		}
+	}
+}
+
+func TestAzureBootstrapEgressIsOptional(t *testing.T) {
+	c, err := config.Load("../../config/lab.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.BootstrapSubnetCIDR = "10.10.2.0/24"
+	m := &mocks{}
+	err = pulumi.RunErr(func(ctx *pulumi.Context) error {
+		return NetworkWithBootstrapEgress(ctx, c, "sub", false, false)
+	}, pulumi.WithMocks("lab", "test", m))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.byType("azure-native:network:NatGateway")) != 0 ||
+		len(m.byType("azure-native:network:PublicIPAddress")) != 1 {
+		t.Fatal("disabled bootstrap egress must not retain a NAT gateway or extra public IP")
 	}
 }
 

@@ -10,10 +10,10 @@ Private access currently uses the [temporary Tailscale router](docs/cluster-acce
 and an admin kubeconfig. The Tailscale Operator and scoped grants are not yet
 implemented or verified. Talos machine configuration is delivered as
 Azure custom data on first boot; privileged Azure readers can access it. Etcd
-bootstrap is separately gated and requires a private Talos API route. The
-[Azure-side automation](docs/azure-bootstrap-design.md) is implemented but
-not yet verified on a fresh cluster; the GitHub runner has no private cluster
-network access.
+bootstrap is separately gated. The [Azure-side automation](docs/azure-bootstrap-design.md)
+was verified on an isolated fresh cluster without giving the GitHub runner
+private cluster network access. The reference cluster retains its existing
+bootstrap resource.
 The [implementation plan and blockers](docs/architecture.md) and expected
 costs must be reviewed before any Azure deployment.
 

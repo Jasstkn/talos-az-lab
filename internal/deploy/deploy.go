@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/Jasstkn/talos-az-lab/internal/config"
 	"github.com/Jasstkn/talos-az-lab/internal/foundation"
@@ -209,7 +210,7 @@ func Pulumi(ctx context.Context, dir string, args ...string) (string, error) {
 	return "", cmd.Run()
 }
 
-func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRouter RouterCheck, imageStagers ...TalosImageStager) error {
+func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRouter RouterCheck, imageStagers ...TalosImageStager) (result error) {
 	if err := s.Validate(); err != nil {
 		return err
 	}
@@ -261,12 +262,14 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 			return fmt.Errorf("close deployment configuration %s: %w", file.path, closeErr)
 		}
 	}
+	azureBootstrap := false
 	if s.TalosConfig != "" {
 		var talosConfig stackConfig
 		if err := yaml.Unmarshal([]byte(s.TalosConfig), &talosConfig); err != nil {
 			return fmt.Errorf("decode Talos stack configuration: %w", err)
 		}
-		if stringConfig(talosConfig.Config, "lab:bootstrapMode") == "azure" {
+		azureBootstrap = stringConfig(talosConfig.Config, "lab:bootstrapMode") == "azure"
+		if azureBootstrap {
 			dir := filepath.Join(root, "infra", "talos")
 			for _, args := range [][]string{
 				{"login", "azblob://talos", "--non-interactive"},
@@ -285,6 +288,21 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 			}
 		}
 	}
+	cleanupNeeded, cleanupSafe := false, true
+	defer func() {
+		if !cleanupNeeded {
+			return
+		}
+		if !cleanupSafe {
+			result = errors.Join(result, errors.New("Azure bootstrap may still be running; verify its terminal state and remove temporary egress manually"))
+			return
+		}
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Minute)
+		defer cancel()
+		if err := cleanupBootstrapEgress(cleanupCtx, root, run); err != nil {
+			result = errors.Join(result, fmt.Errorf("temporary bootstrap egress cleanup failed: %w", err))
+		}
+	}()
 	var subnetID, backendPoolID, controlplaneNIC, worker1NIC, worker2NIC string
 	projects := []string{"bootstrap", "infrastructure", "management"}
 	if s.TalosConfig != "" {
@@ -308,6 +326,10 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 			}
 			commands = append(commands,
 				[]string{"config", "set", "lab:enableTalosImageStorage", enabled, "--stack", "dev", "--non-interactive"})
+			if azureBootstrap {
+				commands = append(commands,
+					[]string{"config", "set", "lab:enableBootstrapEgress", "true", "--stack", "dev", "--non-interactive"})
+			}
 		}
 		if project == "talos" && talosEnabled {
 			var talosConfig stackConfig
@@ -328,8 +350,17 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 			[]string{"preview", "--stack", "dev", "--non-interactive", "--suppress-outputs"},
 			[]string{"up", "--stack", "dev", "--non-interactive", "--suppress-outputs", "--yes"})
 		for _, args := range commands {
+			if project == "infrastructure" && args[0] == "up" && azureBootstrap {
+				cleanupNeeded = true
+			}
+			if project == "talos" && args[0] == "up" && azureBootstrap {
+				cleanupSafe = false
+			}
 			if _, err := run(ctx, dir, args...); err != nil {
 				return fmt.Errorf("%s %s failed: %w", project, args[0], err)
+			}
+			if project == "talos" && args[0] == "up" && azureBootstrap {
+				cleanupSafe = true
 			}
 		}
 		if project == "infrastructure" && (routerEnabled || talosEnabled) {
@@ -399,6 +430,28 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 			if err := checkRouter(ctx, vmID); err != nil {
 				return fmt.Errorf("router readiness check failed: %w", err)
 			}
+		}
+	}
+	return nil
+}
+
+func cleanupBootstrapEgress(ctx context.Context, root string, run Runner) error {
+	dir := filepath.Join(root, "infra", "infrastructure")
+	targets := []string{
+		"--target", "urn:pulumi:dev::talos-az-lab-infrastructure::azure-native:network:Subnet::bootstrap",
+		"--target", "urn:pulumi:dev::talos-az-lab-infrastructure::azure-native:network:NatGateway::bootstrap-egress",
+		"--target", "urn:pulumi:dev::talos-az-lab-infrastructure::azure-native:network:PublicIPAddress::bootstrap-egress",
+	}
+	commands := [][]string{
+		{"login", "azblob://infrastructure", "--non-interactive"},
+		{"stack", "select", "dev", "--non-interactive"},
+		{"config", "set", "lab:enableBootstrapEgress", "false", "--stack", "dev", "--non-interactive"},
+		append([]string{"preview", "--stack", "dev", "--non-interactive", "--suppress-outputs"}, targets...),
+		append([]string{"up", "--stack", "dev", "--non-interactive", "--suppress-outputs", "--yes"}, targets...),
+	}
+	for _, args := range commands {
+		if _, err := run(ctx, dir, args...); err != nil {
+			return fmt.Errorf("infrastructure %s: %w", args[0], err)
 		}
 	}
 	return nil

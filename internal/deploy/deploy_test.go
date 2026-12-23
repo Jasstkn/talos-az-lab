@@ -285,17 +285,7 @@ func TestDeployRejectsExistingClusterBeforeProvisioningAzureBootstrap(t *testing
 
 func TestDeployRunsAzureBootstrapWithVerifiedInfrastructure(t *testing.T) {
 	s := azureTalosSettings(t)
-	subnetID := "/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/virtualNetworks/vnet/subnets/bootstrap"
-	identityID := "/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.ManagedIdentity/userAssignedIdentities/talos-az-lab-bootstrap"
-	imageAccount := foundation.TalosImageStorageName("sub", "talos-az-lab")
-	outputs := `{"resourceGroup":"talos-az-lab","location":"swedencentral",` +
-		`"controlplane-0NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/controlplane-0",` +
-		`"worker-01NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/worker-01",` +
-		`"worker-02NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/worker-02",` +
-		`"imageStorageAccountName":"` + imageAccount + `",` +
-		`"bootstrapSubnetID":"` + subnetID + `","bootstrapIdentityID":"` + identityID + `",` +
-		`"bootstrapScriptStorageAccount":"` + foundation.BootstrapStorageName("s", "sub", "talos-az-lab") + `",` +
-		`"bootstrapMarkerStorageAccount":"` + foundation.BootstrapStorageName("m", "sub", "talos-az-lab") + `"}`
+	outputs := azureInfrastructureOutputs()
 	var calls []string
 	err := Deploy(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
 		calls = append(calls, filepath.Base(dir)+":"+strings.Join(args, " "))
@@ -312,9 +302,92 @@ func TestDeployRunsAzureBootstrapWithVerifiedInfrastructure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	joined := strings.Join(calls, "\n")
 	if !strings.HasPrefix(calls[0], "talos:login ") ||
-		!strings.Contains(strings.Join(calls, "\n"), "talos:up --stack dev") {
-		t.Fatal("fresh-stack guard must run before provisioning and the Talos stack must be applied")
+		!strings.Contains(joined, "talos:up --stack dev") ||
+		!strings.Contains(joined, "infrastructure:config set lab:enableBootstrapEgress true") ||
+		!strings.Contains(joined, "infrastructure:config set lab:enableBootstrapEgress false") ||
+		!strings.Contains(joined, "--target urn:pulumi:dev::talos-az-lab-infrastructure::azure-native:network:NatGateway::bootstrap-egress") {
+		t.Fatal("deployment must guard the fresh stack and remove only temporary bootstrap egress")
+	}
+}
+
+func azureInfrastructureOutputs() string {
+	subnetID := "/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/virtualNetworks/vnet/subnets/bootstrap"
+	identityID := "/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.ManagedIdentity/userAssignedIdentities/talos-az-lab-bootstrap"
+	imageAccount := foundation.TalosImageStorageName("sub", "talos-az-lab")
+	return `{"resourceGroup":"talos-az-lab","location":"swedencentral",` +
+		`"controlplane-0NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/controlplane-0",` +
+		`"worker-01NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/worker-01",` +
+		`"worker-02NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/worker-02",` +
+		`"imageStorageAccountName":"` + imageAccount + `",` +
+		`"bootstrapSubnetID":"` + subnetID + `","bootstrapIdentityID":"` + identityID + `",` +
+		`"bootstrapScriptStorageAccount":"` + foundation.BootstrapStorageName("s", "sub", "talos-az-lab") + `",` +
+		`"bootstrapMarkerStorageAccount":"` + foundation.BootstrapStorageName("m", "sub", "talos-az-lab") + `"}`
+}
+
+func TestAzureBootstrapEgressCleanupOnFailure(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		failProject string
+		failCommand string
+		cleanup     bool
+	}{
+		{"before script", "management", "preview", true},
+		{"uncertain script", "talos", "up", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := azureTalosSettings(t)
+			var calls []string
+			err := Deploy(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
+				project := filepath.Base(dir)
+				calls = append(calls, project+":"+strings.Join(args, " "))
+				if project == tc.failProject && args[0] == tc.failCommand {
+					return "", errors.New("injected failure")
+				}
+				if project == "talos" && len(args) > 1 && args[0] == "stack" && args[1] == "--output" {
+					return `{"project":"talos-az-lab-talos","resources":[]}`, nil
+				}
+				if project == "infrastructure" && len(args) > 1 && args[0] == "stack" && args[1] == "output" {
+					return azureInfrastructureOutputs(), nil
+				}
+				return "", nil
+			}, nil, func(_ context.Context, account, version string) (string, error) {
+				return "https://" + account + ".blob.core.windows.net/talos-images/" + foundation.TalosImageBlobName(version), nil
+			})
+			if err == nil {
+				t.Fatal("injected failure must be returned")
+			}
+			cleaned := strings.Contains(strings.Join(calls, "\n"), "lab:enableBootstrapEgress false")
+			if cleaned != tc.cleanup {
+				t.Fatalf("cleanup=%v, expected %v: %v", cleaned, tc.cleanup, err)
+			}
+			if !tc.cleanup && !strings.Contains(err.Error(), "may still be running") {
+				t.Fatal("uncertain script outcome must report the remaining egress")
+			}
+		})
+	}
+}
+
+func TestAzureBootstrapEgressCleanupFailureIsReported(t *testing.T) {
+	s := azureTalosSettings(t)
+	err := Deploy(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
+		project := filepath.Base(dir)
+		if project == "talos" && len(args) > 1 && args[0] == "stack" && args[1] == "--output" {
+			return `{"project":"talos-az-lab-talos","resources":[]}`, nil
+		}
+		if project == "infrastructure" && len(args) > 1 && args[0] == "stack" && args[1] == "output" {
+			return azureInfrastructureOutputs(), nil
+		}
+		if project == "infrastructure" && len(args) > 3 && args[0] == "config" && args[2] == "lab:enableBootstrapEgress" && args[3] == "false" {
+			return "", errors.New("injected cleanup failure")
+		}
+		return "", nil
+	}, nil, func(_ context.Context, account, version string) (string, error) {
+		return "https://" + account + ".blob.core.windows.net/talos-images/" + foundation.TalosImageBlobName(version), nil
+	})
+	if err == nil || !strings.Contains(err.Error(), "temporary bootstrap egress cleanup failed") || !strings.Contains(err.Error(), "injected cleanup failure") {
+		t.Fatalf("cleanup failure must be reported, got %v", err)
 	}
 }
 

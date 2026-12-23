@@ -1,9 +1,11 @@
 # Azure-side etcd bootstrap
 
-**Status: implemented with unit tests; not yet verified in a fresh Azure
-deployment.** The current reference cluster is already bootstrapped and
-continues to use its protected Talos provider resource. Do not switch that
-cluster to Azure bootstrap or run bootstrap again.
+**Status: verified on an isolated fresh Azure cluster.** The script bootstrapped
+etcd; a separate private script verified membership and both markers, and a
+repeat execution succeeded. Targeted removal of the temporary NAT gateway and
+public IP was also verified. The current reference cluster is already
+bootstrapped and continues to use its protected Talos provider resource. Do
+not switch that cluster to Azure bootstrap or run bootstrap again.
 
 The opt-in path creates an Azure Deployment Script in a dedicated
 Container Instances subnet. GitHub submits the Azure deployment but does not
@@ -17,7 +19,8 @@ can potentially reach Talos. Restrict those permissions.
 1. Select a non-overlapping subnet inside the lab VNet, for example
    `"bootstrapSubnetCIDR": "10.10.2.0/24"` in the **untracked** lab JSON.
    The infrastructure stack creates an ACI-delegated subnet with a deny
-   inbound NSG, a storage service endpoint, a NAT gateway and public egress IP.
+   inbound NSG and a storage service endpoint. During deployment the
+   orchestrator temporarily adds a NAT gateway and public egress IP.
    The node NSG permits this subnet to reach only the control-plane Talos
    endpoint on TCP 50000. The script subnet's outbound access is not otherwise
    restricted; review effective rules, routing, DNS and egress policy.
@@ -30,9 +33,12 @@ can potentially reach Talos. Restrict those permissions.
    account keys, identity assignment, marker writes/deletes and storage
    administration; the marker account uses versioning and 30-day soft delete,
    which are not a substitute for an independent tested backup.
-3. This adds billable resources. The NAT gateway and public IP remain until
-   intentionally removed; Azure attempts to clean up the script's ACI, but
-   cleanup can fail and must be monitored. Review current
+3. This adds billable resources. The orchestrator removes the NAT gateway and
+   public IP after bootstrap succeeds or a failure before the Talos update.
+   Cleanup can fail, or be skipped if a Talos update fails or may still be
+   running. A forcibly terminated runner cannot perform cleanup. Azure also
+   attempts to clean up the script's ACI, but cleanup can fail. Monitor all of
+   these resources and charges. Review current
    regional prices and quotas, budget impact, storage and egress charges before
    enabling. Protected resources prevent accidental deletion but do not cap
    spending.
@@ -94,6 +100,22 @@ or blindly rerun as a shortcut. Losing or modifying marker storage invalidates
 the one-time guarantee. Marker retention, exclusive use of this procedure,
 state recovery and restoration of any missing deployment record must be
 verified before operating this in production.
+
+## Temporary egress recovery
+
+If the Talos update failed, was interrupted, or the orchestrator reports
+cleanup failure, check the Azure Deployment Script and deployment operations
+and establish that no bootstrap execution is running before removing egress.
+Do not delete or alter the marker storage, and do not rerun bootstrap to clean
+up networking. Once the script is terminal, use the same infrastructure
+stack configuration and backend as the deployment, set
+`lab:enableBootstrapEgress` to `false`, and preview a targeted Pulumi update
+for the bootstrap subnet, `bootstrap-egress` NAT gateway and
+`bootstrap-egress` public IP. Verify the preview only detaches and deletes
+those egress resources before applying it. Confirm in Azure that both the NAT
+gateway and its public IP are gone. Investigate any stack lock or uncertain
+deployment state rather than forcing an update. These resources incur charges
+until removed.
 
 The script receives the Talos client configuration through an ARM
 `secureString` and Deployment Script `secureValue`; the Pulumi inputs and

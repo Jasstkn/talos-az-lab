@@ -13,14 +13,18 @@ import (
 )
 
 func Network(ctx *pulumi.Context, c config.Lab) error {
-	return buildNetwork(ctx, c, "", false)
+	return buildNetwork(ctx, c, "", false, false)
 }
 
 func NetworkWithTalosImageStorage(ctx *pulumi.Context, c config.Lab, subscriptionID string, enabled bool) error {
-	return buildNetwork(ctx, c, subscriptionID, enabled)
+	return buildNetwork(ctx, c, subscriptionID, enabled, false)
 }
 
-func buildNetwork(ctx *pulumi.Context, c config.Lab, subscriptionID string, talosImageStorage bool) error {
+func NetworkWithBootstrapEgress(ctx *pulumi.Context, c config.Lab, subscriptionID string, talosImageStorage, bootstrapEgress bool) error {
+	return buildNetwork(ctx, c, subscriptionID, talosImageStorage, bootstrapEgress)
+}
+
+func buildNetwork(ctx *pulumi.Context, c config.Lab, subscriptionID string, talosImageStorage, bootstrapEgress bool) error {
 	if err := c.Validate(); err != nil {
 		return err
 	}
@@ -29,6 +33,9 @@ func buildNetwork(ctx *pulumi.Context, c config.Lab, subscriptionID string, talo
 	}
 	if c.BootstrapSubnetCIDR != "" && strings.TrimSpace(subscriptionID) == "" {
 		return errors.New("Azure bootstrap infrastructure requires a subscription ID")
+	}
+	if bootstrapEgress && c.BootstrapSubnetCIDR == "" {
+		return errors.New("Azure bootstrap egress requires the dedicated bootstrap subnet")
 	}
 	rg, err := resources.NewResourceGroup(ctx, "cluster", &resources.ResourceGroupArgs{
 		ResourceGroupName: pulumi.String(c.Name), Location: pulumi.String(c.Location),
@@ -108,7 +115,7 @@ func buildNetwork(ctx *pulumi.Context, c config.Lab, subscriptionID string, talo
 	}
 	var nodeSubnetOptions []pulumi.ResourceOption
 	if c.BootstrapSubnetCIDR != "" {
-		bootstrapSubnet, err := createBootstrapInfrastructure(ctx, c, subscriptionID, rg, vnet)
+		bootstrapSubnet, err := createBootstrapInfrastructure(ctx, c, subscriptionID, rg, vnet, bootstrapEgress)
 		if err != nil {
 			return err
 		}
