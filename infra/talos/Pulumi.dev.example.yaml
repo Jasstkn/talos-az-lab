@@ -5,6 +5,7 @@ config:
   lab:configFile: ../../.local/lab.dev.json
   lab:approvedToProvision: "false"
   lab:enableTalosNodes: "false"
+  lab:bootstrapCluster: "false"
   lab:resourceGroup: talos-az-lab
-  lab:talosVersion: v1.14.9
-  lab:kubernetesVersion: v1.34.2
+  lab:talosVersion: v1.15.0
+  lab:kubernetesVersion: v1.36.8

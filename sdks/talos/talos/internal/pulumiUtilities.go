@@ -167,8 +167,8 @@ func callPlainInner(
 // The reference is cached per pulumi.Context so that concurrent inline
 // programs each register with their own engine and receive distinct refs.
 func PkgGetPackageRef(ctx *pulumi.Context) (string, error) {
-	return ctx.GetOrRegisterPackageRef("talos:0.12.0", func() (*pulumirpc.RegisterPackageRequest, error) {
-		parameter, err := base64.StdEncoding.DecodeString("eyJyZW1vdGUiOnsidXJsIjoicmVnaXN0cnkub3BlbnRvZnUub3JnL3NpZGVyb2xhYnMvdGFsb3MiLCJ2ZXJzaW9uIjoiMC4xMi4wIn19")
+	return ctx.GetOrRegisterPackageRef("talos:0.13.0-beta.1", func() (*pulumirpc.RegisterPackageRequest, error) {
+		parameter, err := base64.StdEncoding.DecodeString("eyJyZW1vdGUiOnsidXJsIjoicmVnaXN0cnkub3BlbnRvZnUub3JnL3NpZGVyb2xhYnMvdGFsb3MiLCJ2ZXJzaW9uIjoiMC4xMy4wLWJldGEuMSJ9fQ==")
 		if err != nil {
 			return nil, err
 		}
@@ -179,7 +179,7 @@ func PkgGetPackageRef(ctx *pulumi.Context) (string, error) {
 			DownloadUrl: "",
 			Parameterization: &pulumirpc.Parameterization{
 				Name:    "talos",
-				Version: "0.12.0",
+				Version: "0.13.0-beta.1",
 				Value:   parameter,
 			},
 		}, nil
@@ -190,7 +190,7 @@ func PkgGetPackageRef(ctx *pulumi.Context) (string, error) {
 func PkgResourceDefaultOpts(opts []pulumi.ResourceOption) []pulumi.ResourceOption {
 	defaults := []pulumi.ResourceOption{}
 
-	version := semver.MustParse("0.12.0")
+	version := semver.MustParse("0.13.0-beta.1")
 	if !version.Equals(semver.Version{}) {
 		defaults = append(defaults, pulumi.Version(version.String()))
 	}
@@ -201,7 +201,7 @@ func PkgResourceDefaultOpts(opts []pulumi.ResourceOption) []pulumi.ResourceOptio
 func PkgInvokeDefaultOpts(opts []pulumi.InvokeOption) []pulumi.InvokeOption {
 	defaults := []pulumi.InvokeOption{}
 
-	version := semver.MustParse("0.12.0")
+	version := semver.MustParse("0.13.0-beta.1")
 	if !version.Equals(semver.Version{}) {
 		defaults = append(defaults, pulumi.Version(version.String()))
 	}

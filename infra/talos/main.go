@@ -41,7 +41,7 @@ func main() {
 			ImageURL: c.Get("talosImageURL"),
 			Version:  c.Get("talosVersion"), KubernetesVersion: c.Get("kubernetesVersion"),
 			ProvisioningKey: os.Getenv("AZURE_TALOS_PROVISIONING_PUBLIC_KEY"),
-			NICIDs:          nicIDs, Enabled: enabled,
+			NICIDs:          nicIDs, Enabled: enabled, Bootstrap: c.GetBool("bootstrapCluster"),
 		})
 	})
 }

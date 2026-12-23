@@ -4,7 +4,7 @@
   "version": "1.5.1",
   "parameterization": {
     "name": "talos",
-    "version": "0.12.0",
-    "value": "eyJyZW1vdGUiOnsidXJsIjoicmVnaXN0cnkub3BlbnRvZnUub3JnL3NpZGVyb2xhYnMvdGFsb3MiLCJ2ZXJzaW9uIjoiMC4xMi4wIn19"
+    "version": "0.13.0-beta.1",
+    "value": "eyJyZW1vdGUiOnsidXJsIjoicmVnaXN0cnkub3BlbnRvZnUub3JnL3NpZGVyb2xhYnMvdGFsb3MiLCJ2ZXJzaW9uIjoiMC4xMy4wLWJldGEuMSJ9fQ=="
   }
 }
