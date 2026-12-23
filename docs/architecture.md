@@ -53,9 +53,10 @@ appear as the router, so restrictive Tailscale grants are essential.
    storage account stages the public upstream VHD as a page blob for Azure's
    managed-image API. Azure data-plane RBAC is a manual prerequisite. Nodes
    are still gated by `lab:enableTalosNodes` and protected deployment approval.
-   A separately gated protected resource can perform one-time etcd bootstrap
-   from a runner with private Talos API access; it does not install Cilium.
-   The workflow lacks that private access. The separate
+   A separately gated protected resource can perform one-time etcd bootstrap.
+   The workflow has no private API access; an opt-in
+   [Azure-side bootstrap path](azure-bootstrap-design.md) is implemented but
+   has not been verified on a fresh cluster. The separate
    [Cilium platform stack](cilium.md) was applied from a private operator but
    is not wired into the workflow. See the
    [first-boot design and threat model](talos-bootstrap.md).

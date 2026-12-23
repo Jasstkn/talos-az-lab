@@ -11,20 +11,21 @@ import (
 )
 
 type Lab struct {
-	Name           string   `json:"name"`
-	Location       string   `json:"location"`
-	VNetCIDR       string   `json:"vnetCIDR"`
-	NodeCIDR       string   `json:"nodeCIDR"`
-	PodCIDR        string   `json:"podCIDR"`
-	ServiceCIDR    string   `json:"serviceCIDR"`
-	ExternalCIDRs  []string `json:"externalCIDRs"`
-	ControlPlaneIP string   `json:"controlPlaneIP"`
-	WorkerIPs      []string `json:"workerIPs"`
-	ManagementIP   string   `json:"managementIP"`
-	SNATPorts      int      `json:"snatPorts"`
-	VMSize         string   `json:"vmSize"`
-	OSDiskGiB      int      `json:"osDiskGiB"`
-	BudgetEUR      float64  `json:"budgetEUR"`
+	Name                string   `json:"name"`
+	Location            string   `json:"location"`
+	VNetCIDR            string   `json:"vnetCIDR"`
+	NodeCIDR            string   `json:"nodeCIDR"`
+	BootstrapSubnetCIDR string   `json:"bootstrapSubnetCIDR,omitempty"`
+	PodCIDR             string   `json:"podCIDR"`
+	ServiceCIDR         string   `json:"serviceCIDR"`
+	ExternalCIDRs       []string `json:"externalCIDRs"`
+	ControlPlaneIP      string   `json:"controlPlaneIP"`
+	WorkerIPs           []string `json:"workerIPs"`
+	ManagementIP        string   `json:"managementIP"`
+	SNATPorts           int      `json:"snatPorts"`
+	VMSize              string   `json:"vmSize"`
+	OSDiskGiB           int      `json:"osDiskGiB"`
+	BudgetEUR           float64  `json:"budgetEUR"`
 }
 
 func Load(path string) (Lab, error) {
@@ -74,6 +75,13 @@ func (c Lab) Validate() error {
 	vnet, nodes := prefixes[0], prefixes[1]
 	if nodes.Bits() <= vnet.Bits() || !vnet.Contains(nodes.Addr()) || nodes.Bits() > 28 {
 		return errors.New("nodeCIDR must be a proper VNet subnet of size /28 or larger")
+	}
+	if c.BootstrapSubnetCIDR != "" {
+		p, err := netip.ParsePrefix(c.BootstrapSubnetCIDR)
+		if err != nil || !p.Addr().Is4() || p != p.Masked() || !privatePrefix(p) ||
+			p.Bits() <= vnet.Bits() || p.Bits() > 28 || !vnet.Contains(p.Addr()) || p.Overlaps(nodes) {
+			return errors.New("bootstrapSubnetCIDR must be a non-overlapping VNet subnet of size /28 or larger")
+		}
 	}
 	// Only the node subnet is allowed to overlap its enclosing VNet.
 	for i := range prefixes {

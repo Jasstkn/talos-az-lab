@@ -42,6 +42,12 @@ func main() {
 			Version:  c.Get("talosVersion"), KubernetesVersion: c.Get("kubernetesVersion"),
 			ProvisioningKey: os.Getenv("AZURE_TALOS_PROVISIONING_PUBLIC_KEY"),
 			NICIDs:          nicIDs, Enabled: enabled, Bootstrap: c.GetBool("bootstrapCluster"),
+			BootstrapMode: c.Get("bootstrapMode"),
+			AzureBootstrap: foundation.AzureBootstrapArgs{
+				SubnetID: c.Get("bootstrapSubnetID"), IdentityID: c.Get("bootstrapIdentityID"),
+				ScriptStorageAccount: c.Get("bootstrapScriptStorageAccount"),
+				MarkerStorageAccount: c.Get("bootstrapMarkerStorageAccount"), Container: c.Get("bootstrapMarkerContainer"),
+			},
 		})
 	})
 }

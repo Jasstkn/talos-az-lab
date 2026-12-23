@@ -2,6 +2,8 @@ package deploy
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -39,9 +41,17 @@ func talosImageDownloadError(err error) error {
 	return fmt.Errorf("download pinned Talos Azure image: %w", err)
 }
 
-func StageTalosImage(ctx context.Context, accountName, version string) (string, error) {
+func StageTalosImage(ctx context.Context, accountName, version string, bootstrapClient bool) (string, error) {
 	if !talosImageStorageAccount.MatchString(accountName) || !talosImageVersion.MatchString(version) {
 		return "", errors.New("invalid Talos image storage account or pinned version")
+	}
+	if bootstrapClient {
+		if version != "v1.15.0" {
+			return "", errors.New("Azure bootstrap requires the pinned Talos client version")
+		}
+		if err := stageTalosClient(ctx, accountName); err != nil {
+			return "", err
+		}
 	}
 	blobName := foundation.TalosImageBlobName(version)
 	url := fmt.Sprintf("https://%s.blob.core.windows.net/talos-images/%s", accountName, blobName)
@@ -71,6 +81,65 @@ func StageTalosImage(ctx context.Context, accountName, version string) (string, 
 		return "", fmt.Errorf("upload Talos VHD as an Azure page blob: %w", err)
 	}
 	return url, nil
+}
+
+func stageTalosClient(ctx context.Context, accountName string) error {
+	client := &http.Client{Timeout: 5 * time.Minute, CheckRedirect: checkTalosClientRedirect}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		"https://github.com/siderolabs/talos/releases/download/v1.15.0/talosctl-linux-amd64", nil)
+	if err != nil {
+		return fmt.Errorf("prepare Talos client download: %w", err)
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
+		return fmt.Errorf("download Talos client: %w", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("download Talos client: unexpected HTTP status %d", response.StatusCode)
+	}
+	file, err := os.CreateTemp("", "talosctl-*")
+	if err != nil {
+		return fmt.Errorf("create temporary Talos client: %w", err)
+	}
+	defer os.Remove(file.Name())
+	copyErr := copyVerifiedTalosClient(file, response.Body, foundation.Talosctl1150SHA256, 200<<20)
+	closeErr := file.Close()
+	if copyErr != nil || closeErr != nil {
+		return fmt.Errorf("download Talos client: %w", errors.Join(copyErr, closeErr))
+	}
+	upload := exec.CommandContext(ctx, "az", "storage", "blob", "upload",
+		"--account-name", accountName, "--container-name", "talos-images", "--name", foundation.Talosctl1150Blob,
+		"--file", file.Name(), "--type", "block", "--auth-mode", "login", "--overwrite",
+		"--only-show-errors", "--no-progress", "--output", "none")
+	if err := upload.Run(); err != nil {
+		return fmt.Errorf("upload verified Talos client: %w", err)
+	}
+	return nil
+}
+
+func checkTalosClientRedirect(request *http.Request, via []*http.Request) error {
+	if len(via) >= 10 || request.URL.Scheme != "https" || request.URL.User != nil ||
+		(request.URL.Host != "github.com" && request.URL.Host != "release-assets.githubusercontent.com") {
+		return errors.New("Talos client redirect left trusted HTTPS release hosts")
+	}
+	return nil
+}
+
+func copyVerifiedTalosClient(dst io.Writer, src io.Reader, expectedSHA256 string, maxSize int64) error {
+	hash := sha256.New()
+	n, err := io.Copy(io.MultiWriter(dst, hash), io.LimitReader(src, maxSize+1))
+	if err != nil {
+		return err
+	}
+	if n > maxSize || hex.EncodeToString(hash.Sum(nil)) != expectedSHA256 {
+		return errors.New("downloaded Talos client has invalid size or checksum")
+	}
+	return nil
 }
 
 func downloadTalosImage(ctx context.Context, version string) (string, error) {

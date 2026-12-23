@@ -13,19 +13,29 @@ import (
 )
 
 func Network(ctx *pulumi.Context, c config.Lab) error {
-	return buildNetwork(ctx, c, "", false)
+	return buildNetwork(ctx, c, "", false, false)
 }
 
 func NetworkWithTalosImageStorage(ctx *pulumi.Context, c config.Lab, subscriptionID string, enabled bool) error {
-	return buildNetwork(ctx, c, subscriptionID, enabled)
+	return buildNetwork(ctx, c, subscriptionID, enabled, false)
 }
 
-func buildNetwork(ctx *pulumi.Context, c config.Lab, subscriptionID string, talosImageStorage bool) error {
+func NetworkWithBootstrapEgress(ctx *pulumi.Context, c config.Lab, subscriptionID string, talosImageStorage, bootstrapEgress bool) error {
+	return buildNetwork(ctx, c, subscriptionID, talosImageStorage, bootstrapEgress)
+}
+
+func buildNetwork(ctx *pulumi.Context, c config.Lab, subscriptionID string, talosImageStorage, bootstrapEgress bool) error {
 	if err := c.Validate(); err != nil {
 		return err
 	}
 	if talosImageStorage && strings.TrimSpace(subscriptionID) == "" {
 		return errors.New("Talos image storage requires an Azure subscription ID")
+	}
+	if c.BootstrapSubnetCIDR != "" && strings.TrimSpace(subscriptionID) == "" {
+		return errors.New("Azure bootstrap infrastructure requires a subscription ID")
+	}
+	if bootstrapEgress && c.BootstrapSubnetCIDR == "" {
+		return errors.New("Azure bootstrap egress requires the dedicated bootstrap subnet")
 	}
 	rg, err := resources.NewResourceGroup(ctx, "cluster", &resources.ResourceGroupArgs{
 		ResourceGroupName: pulumi.String(c.Name), Location: pulumi.String(c.Location),
@@ -60,29 +70,38 @@ func buildNetwork(ctx *pulumi.Context, c config.Lab, subscriptionID string, talo
 	for _, ip := range nodeIPs {
 		prefixes = append(prefixes, pulumi.String(ip+"/32"))
 	}
-	nsg, err := network.NewNetworkSecurityGroup(ctx, "nodes", &network.NetworkSecurityGroupArgs{
-		ResourceGroupName: rg.Name, Location: rg.Location,
-		SecurityRules: network.SecurityRuleTypeArray{
-			&network.SecurityRuleTypeArgs{
-				Name: pulumi.String("node-to-node"), Priority: pulumi.Int(100),
-				Direction: pulumi.String("Inbound"), Access: pulumi.String("Allow"), Protocol: pulumi.String("*"),
-				SourceAddressPrefixes: prefixes, DestinationAddressPrefixes: prefixes,
-				SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("*"),
-			},
-			&network.SecurityRuleTypeArgs{
-				Name: pulumi.String("temporary-management"), Priority: pulumi.Int(110),
-				Direction: pulumi.String("Inbound"), Access: pulumi.String("Allow"), Protocol: pulumi.String("Tcp"),
-				SourceAddressPrefix: pulumi.String(c.ManagementIP + "/32"), DestinationAddressPrefixes: prefixes,
-				SourcePortRange:       pulumi.String("*"),
-				DestinationPortRanges: pulumi.StringArray{pulumi.String("6443"), pulumi.String("50000")},
-			},
-			&network.SecurityRuleTypeArgs{
-				Name: pulumi.String("deny-other-inbound"), Priority: pulumi.Int(4000),
-				Direction: pulumi.String("Inbound"), Access: pulumi.String("Deny"), Protocol: pulumi.String("*"),
-				SourceAddressPrefix: pulumi.String("*"), DestinationAddressPrefix: pulumi.String("*"),
-				SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("*"),
-			},
+	rules := network.SecurityRuleTypeArray{
+		&network.SecurityRuleTypeArgs{
+			Name: pulumi.String("node-to-node"), Priority: pulumi.Int(100),
+			Direction: pulumi.String("Inbound"), Access: pulumi.String("Allow"), Protocol: pulumi.String("*"),
+			SourceAddressPrefixes: prefixes, DestinationAddressPrefixes: prefixes,
+			SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("*"),
 		},
+		&network.SecurityRuleTypeArgs{
+			Name: pulumi.String("temporary-management"), Priority: pulumi.Int(110),
+			Direction: pulumi.String("Inbound"), Access: pulumi.String("Allow"), Protocol: pulumi.String("Tcp"),
+			SourceAddressPrefix: pulumi.String(c.ManagementIP + "/32"), DestinationAddressPrefixes: prefixes,
+			SourcePortRange:       pulumi.String("*"),
+			DestinationPortRanges: pulumi.StringArray{pulumi.String("6443"), pulumi.String("50000")},
+		},
+		&network.SecurityRuleTypeArgs{
+			Name: pulumi.String("deny-other-inbound"), Priority: pulumi.Int(4000),
+			Direction: pulumi.String("Inbound"), Access: pulumi.String("Deny"), Protocol: pulumi.String("*"),
+			SourceAddressPrefix: pulumi.String("*"), DestinationAddressPrefix: pulumi.String("*"),
+			SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("*"),
+		},
+	}
+	if c.BootstrapSubnetCIDR != "" {
+		rules = append(rules, &network.SecurityRuleTypeArgs{
+			Name: pulumi.String("azure-bootstrap"), Priority: pulumi.Int(120),
+			Direction: pulumi.String("Inbound"), Access: pulumi.String("Allow"), Protocol: pulumi.String("Tcp"),
+			SourceAddressPrefix:      pulumi.String(c.BootstrapSubnetCIDR),
+			DestinationAddressPrefix: pulumi.String(c.ControlPlaneIP + "/32"),
+			SourcePortRange:          pulumi.String("*"), DestinationPortRange: pulumi.String("50000"),
+		})
+	}
+	nsg, err := network.NewNetworkSecurityGroup(ctx, "nodes", &network.NetworkSecurityGroupArgs{
+		ResourceGroupName: rg.Name, Location: rg.Location, SecurityRules: rules,
 	})
 	if err != nil {
 		return err
@@ -94,12 +113,20 @@ func buildNetwork(ctx *pulumi.Context, c config.Lab, subscriptionID string, talo
 	if err != nil {
 		return err
 	}
+	var nodeSubnetOptions []pulumi.ResourceOption
+	if c.BootstrapSubnetCIDR != "" {
+		bootstrapSubnet, err := createBootstrapInfrastructure(ctx, c, subscriptionID, rg, vnet, bootstrapEgress)
+		if err != nil {
+			return err
+		}
+		nodeSubnetOptions = append(nodeSubnetOptions, pulumi.DependsOn([]pulumi.Resource{bootstrapSubnet}))
+	}
 	subnet, err := network.NewSubnet(ctx, "nodes", &network.SubnetArgs{
 		ResourceGroupName: rg.Name, VirtualNetworkName: vnet.Name,
 		SubnetName: pulumi.String("nodes"), AddressPrefix: pulumi.String(c.NodeCIDR),
 		DefaultOutboundAccess: pulumi.Bool(false),
 		NetworkSecurityGroup:  &network.NetworkSecurityGroupTypeArgs{Id: nsg.ID()},
-	})
+	}, nodeSubnetOptions...)
 	if err != nil {
 		return err
 	}
