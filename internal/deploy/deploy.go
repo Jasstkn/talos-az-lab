@@ -19,6 +19,7 @@ type Settings struct {
 	BootstrapConfig       string
 	InfrastructureConfig  string
 	ManagementConfig      string
+	TalosConfig           string
 	LabConfig             string
 	Repository            string
 	RepositoryOwnerID     string
@@ -110,6 +111,28 @@ func (s Settings) Validate() error {
 			}
 		}
 	}
+	if s.TalosConfig != "" {
+		var talos stackConfig
+		if err := yaml.Unmarshal([]byte(s.TalosConfig), &talos); err != nil || talos.Config == nil {
+			return errors.New("talos stack configuration is invalid")
+		}
+		if fmt.Sprint(talos.Config["lab:approvedToProvision"]) != "true" {
+			return errors.New("talos stack is not approved to provision")
+		}
+		provider := "azurekeyvault://" + s.VaultName + ".vault.azure.net/keys/talos"
+		version := strings.TrimPrefix(talos.SecretsProvider, provider+"/")
+		validProvider := talos.SecretsProvider == provider ||
+			(strings.HasPrefix(talos.SecretsProvider, provider+"/") && version != "" && !strings.ContainsAny(version, "/?#"))
+		if !validProvider || talos.EncryptedKey == "" ||
+			talos.Config["azure-native:subscriptionId"] != s.SubscriptionID ||
+			talos.Config["azure-native:tenantId"] != s.TenantID ||
+			talos.Config["lab:configFile"] != "../../.local/lab.dev.json" {
+			return errors.New("talos stack secrets provider or Azure scope is invalid")
+		}
+		if enabled := fmt.Sprint(talos.Config["lab:enableTalosNodes"]); enabled != "true" && enabled != "false" {
+			return errors.New("Talos node flag must be true or false")
+		}
+	}
 	return nil
 }
 
@@ -137,6 +160,11 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 		return fmt.Errorf("decode management configuration: %w", err)
 	}
 	routerEnabled := fmt.Sprint(management.Config["lab:enableManagementRouter"]) == "true"
+	talosEnabled := s.TalosConfig != "" && func() bool {
+		var talos stackConfig
+		return yaml.Unmarshal([]byte(s.TalosConfig), &talos) == nil &&
+			fmt.Sprint(talos.Config["lab:enableTalosNodes"]) == "true"
+	}()
 	if routerEnabled && checkRouter == nil {
 		return errors.New("router readiness check is required")
 	}
@@ -145,6 +173,9 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 		{"infra/bootstrap/Pulumi.dev.yaml", s.BootstrapConfig},
 		{"infra/infrastructure/Pulumi.dev.yaml", s.InfrastructureConfig},
 		{"infra/management/Pulumi.dev.yaml", s.ManagementConfig},
+	}
+	if s.TalosConfig != "" {
+		files = append(files, struct{ path, data string }{"infra/talos/Pulumi.dev.yaml", s.TalosConfig})
 	}
 	for _, file := range files {
 		path := filepath.Join(root, file.path)
@@ -164,8 +195,12 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 			return fmt.Errorf("close deployment configuration %s: %w", file.path, closeErr)
 		}
 	}
-	var subnetID, backendPoolID string
-	for _, project := range []string{"bootstrap", "infrastructure", "management"} {
+	var subnetID, backendPoolID, controlplaneNIC, worker1NIC, worker2NIC string
+	projects := []string{"bootstrap", "infrastructure", "management"}
+	if s.TalosConfig != "" {
+		projects = append(projects, "talos")
+	}
+	for _, project := range projects {
 		dir := filepath.Join(root, "infra", project)
 		commands := [][]string{
 			{"login", "azblob://" + project, "--non-interactive"},
@@ -176,6 +211,12 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 				[]string{"config", "set", "lab:subnetID", subnetID, "--stack", "dev", "--non-interactive"},
 				[]string{"config", "set", "lab:backendPoolID", backendPoolID, "--stack", "dev", "--non-interactive"})
 		}
+		if project == "talos" && talosEnabled {
+			commands = append(commands,
+				[]string{"config", "set", "lab:controlplaneNIC", controlplaneNIC, "--stack", "dev", "--non-interactive"},
+				[]string{"config", "set", "lab:worker1NIC", worker1NIC, "--stack", "dev", "--non-interactive"},
+				[]string{"config", "set", "lab:worker2NIC", worker2NIC, "--stack", "dev", "--non-interactive"})
+		}
 		commands = append(commands,
 			[]string{"preview", "--stack", "dev", "--non-interactive", "--suppress-outputs"},
 			[]string{"up", "--stack", "dev", "--non-interactive", "--suppress-outputs", "--yes"})
@@ -184,16 +225,19 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 				return fmt.Errorf("%s %s failed: %w", project, args[0], err)
 			}
 		}
-		if project == "infrastructure" && routerEnabled {
+		if project == "infrastructure" && (routerEnabled || talosEnabled) {
 			output, err := run(ctx, dir, "stack", "output", "--stack", "dev", "--json", "--non-interactive")
 			if err != nil {
 				return fmt.Errorf("infrastructure stack output failed: %w", err)
 			}
 			var network struct {
-				SubnetID      string `json:"subnetID"`
-				BackendPoolID string `json:"backendPoolID"`
-				ResourceGroup string `json:"resourceGroup"`
-				Location      string `json:"location"`
+				SubnetID         string `json:"subnetID"`
+				BackendPoolID    string `json:"backendPoolID"`
+				ResourceGroup    string `json:"resourceGroup"`
+				Location         string `json:"location"`
+				Controlplane0NIC string `json:"controlplane-0NIC"`
+				Worker01NIC      string `json:"worker-01NIC"`
+				Worker02NIC      string `json:"worker-02NIC"`
 			}
 			if err := json.Unmarshal([]byte(output), &network); err != nil {
 				return errors.New("infrastructure stack returned invalid network outputs")
@@ -203,14 +247,20 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 				return err
 			}
 			identity := foundation.ManagementIdentityArgs{Location: network.Location, ResourceGroup: network.ResourceGroup}
-			router := foundation.RouterArgs{Lab: lab, SubscriptionID: s.SubscriptionID,
-				SubnetID: network.SubnetID, BackendPoolID: network.BackendPoolID,
-				TailscaleClientID: s.TailscaleClientID, TailscaleAudience: s.TailscaleAudience, ProvisioningKey: s.RouterProvisioningKey}
-			router.VMSize, _ = management.Config["lab:routerVMSize"].(string)
-			if err := router.Validate(identity); err != nil {
-				return fmt.Errorf("invalid infrastructure outputs for router: %w", err)
+			if routerEnabled {
+				router := foundation.RouterArgs{Lab: lab, SubscriptionID: s.SubscriptionID,
+					SubnetID: network.SubnetID, BackendPoolID: network.BackendPoolID,
+					TailscaleClientID: s.TailscaleClientID, TailscaleAudience: s.TailscaleAudience, ProvisioningKey: s.RouterProvisioningKey}
+				router.VMSize, _ = management.Config["lab:routerVMSize"].(string)
+				if err := router.Validate(identity); err != nil {
+					return fmt.Errorf("invalid infrastructure outputs for router: %w", err)
+				}
 			}
 			subnetID, backendPoolID = network.SubnetID, network.BackendPoolID
+			controlplaneNIC, worker1NIC, worker2NIC = network.Controlplane0NIC, network.Worker01NIC, network.Worker02NIC
+			if talosEnabled && (controlplaneNIC == "" || worker1NIC == "" || worker2NIC == "") {
+				return errors.New("infrastructure stack returned incomplete node NIC outputs")
+			}
 		}
 		if project == "management" && routerEnabled {
 			output, err := run(ctx, dir, "stack", "output", "routerVMID", "--stack", "dev", "--json", "--non-interactive")

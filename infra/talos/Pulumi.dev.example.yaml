@@ -1,0 +1,10 @@
+encryptionsalt: REPLACE_WITH_GENERATED_SALT
+config:
+  azure-native:subscriptionId: REPLACE_WITH_AZURE_SUBSCRIPTION_UUID
+  azure-native:tenantId: REPLACE_WITH_AZURE_TENANT_UUID
+  lab:configFile: ../../.local/lab.dev.json
+  lab:approvedToProvision: "false"
+  lab:enableTalosNodes: "false"
+  lab:resourceGroup: talos-az-lab
+  lab:talosVersion: v1.14.9
+  lab:talosImageURL: https://factory.talos.dev/image/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba/v1.14.9/azure-amd64.vhd

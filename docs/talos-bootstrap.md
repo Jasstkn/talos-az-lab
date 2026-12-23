@@ -91,4 +91,7 @@ whether subnet-router SNAT is enabled and verify effective NSG rules.
 
 Image availability, Azure managed boot diagnostics, console capture, no-config
 fallback, the precise provider boundary and the authenticated second step
-remain acceptance gates, not guarantees.
+remain acceptance gates, not guarantees. The repository now contains a
+disabled-by-default `infra/talos` stack for pinned Talos `v1.14.9` maintenance
+mode. It creates no image or VM unless `lab:enableTalosNodes` is explicitly true
+and separate Azure/Talos approval is recorded.

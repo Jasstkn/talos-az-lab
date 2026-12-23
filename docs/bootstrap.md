@@ -128,10 +128,15 @@ branch and environment reviewers.
 Set environment variables `AZURE_STORAGE_ACCOUNT`, `AZURE_KEY_VAULT_NAME`,
 `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. Set
 environment secrets `PULUMI_CONFIG_PASSPHRASE`, `PULUMI_BOOTSTRAP_CONFIG`,
-`PULUMI_INFRASTRUCTURE_CONFIG`, `PULUMI_MANAGEMENT_CONFIG` and
-`LAB_CONFIG_JSON`. The three configuration secrets contain the complete
+`PULUMI_INFRASTRUCTURE_CONFIG`, `PULUMI_MANAGEMENT_CONFIG`,
+`PULUMI_TALOS_CONFIG` and `LAB_CONFIG_JSON`. The four project configuration
+secrets contain the complete
 corresponding `Pulumi.dev.yaml` files, including the original secrets-provider
-metadata; the lab secret contains the reviewed JSON configuration. Update
+metadata; the lab secret contains the reviewed JSON configuration.
+`PULUMI_TALOS_CONFIG` is optional and the workflow skips the Talos project
+unless its secret is configured. A separate approval and public key are
+required before enabling `lab:enableTalosNodes`.
+Update
 these secrets whenever their source configurations change. Keep independent,
 recoverable backups; GitHub secrets cannot be read back. Never commit them.
 
