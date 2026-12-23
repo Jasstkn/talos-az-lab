@@ -5,8 +5,9 @@ with the Pulumi Kubernetes provider. It uses Kubernetes host-scope IPAM,
 KubePrism at `localhost:7445`, kube-proxy replacement, the Talos cgroup
 mount and legacy host routing for Talos DNS. Hubble is disabled.
 
-The chart has been rendered locally, but this stack has **not** been applied
-to a real cluster. It does not create nodes, bootstrap etcd, configure the
+The stack was applied to the reference cluster on 2026-12-23; Cilium, DNS,
+Service routing and cross-node pod connectivity were verified. It does not
+create nodes, bootstrap etcd, configure the
 Tailscale Operator or provide private connectivity to the runner. The existing
 GitHub deployment workflow does not run this stack.
 
@@ -22,9 +23,8 @@ GitHub deployment workflow does not run this stack.
 - A compatible Kubernetes version. Cilium 1.20.6 documents end-to-end testing
   for Kubernetes 1.33 through 1.36; do not assume newer versions are supported.
 - Review the Helm chart, network ranges, resource usage and expected costs.
-  Talos 1.14 reached the end of community support on 2026-12-23; the currently
-  pinned Talos provider is built against 1.14, not the newly released 1.15.
-  Validate a supported Talos/provider combination before creating nodes.
+  The reference deployment uses Talos 1.15 and a prerelease provider; validate
+  support and lifecycle behavior before changing either.
 
 After these prerequisites are met, initialize the stack in the protected
 backend using its dedicated Key Vault secrets provider. Follow the backend

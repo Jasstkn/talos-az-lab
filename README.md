@@ -4,16 +4,13 @@ Private Talos Kubernetes lab on Azure, using Pulumi and Go. The intended
 cluster has one control plane, two workers, Cilium and private Tailscale
 access; Azure Load Balancer provides outbound-only SNAT.
 
-**Status: foundation and first-boot path.** This repository validates
-configuration and provides Pulumi projects for the state backend, private
-networking, an optional temporary Tailscale router and a gated Talos cluster
-path. The protected GitHub Actions workflow has deployed the foundation and
-optional router VM. The router has enrolled in Tailscale, but node routing is
-untested. No Talos VMs or Kubernetes cluster have been deployed. Talos machine
-configuration is delivered as Azure custom data on first boot; Azure control
-plane readers can access it. Etcd bootstrap is separately gated and requires a
-private Talos API route. An independent, opt-in Cilium platform stack is
-available but has not been deployed or verified against a cluster.
+**Status: working reference cluster.** As of 2026-12-23, three Talos nodes
+are Ready with Cilium; cross-node traffic, DNS and Services were verified.
+Private access currently uses the temporary Tailscale router and an admin
+kubeconfig. The Tailscale Operator, scoped grants and private CI access are
+not yet implemented or verified. Talos machine configuration is delivered as
+Azure custom data on first boot; privileged Azure readers can access it. Etcd
+bootstrap is separately gated and requires a private Talos API route.
 The [implementation plan and blockers](docs/architecture.md) and expected
 costs must be reviewed before any Azure deployment.
 

@@ -1,9 +1,9 @@
 # Talos first-boot configuration
 
-**Status: implemented in code, not deployed or verified in Azure.** This
-optional path provisions Talos nodes with a generated machine configuration
-on their first boot. The separate bootstrap gate can initialize etcd, but
-does not install Cilium. Review
+**Status: verified in the reference Azure deployment.** This optional path
+provisions Talos nodes with a generated machine configuration on their first
+boot. The separate bootstrap gate initializes etcd, but does not install
+Cilium. Review
 the security trade-off, manual RBAC and expected VM/storage costs before
 enabling `lab:enableTalosNodes`.
 
@@ -71,14 +71,14 @@ creates no billable Azure resources.
   enable it on an existing cluster without reconciling its state. If bootstrap
   succeeds but the response or state update is lost, inspect the cluster and
   restore or import the bootstrap resource instead of blindly retrying.
-  An independent Cilium platform stack exists but has not been deployed or
-  integrated with the workflow. Kubeconfig delivery and Kubernetes health
-  checks remain separate. Do not treat successful machine configuration as a
-  ready cluster.
-- Provider behavior, image staging, secret propagation through the real Azure
-  provider, custom-data visibility, Talos boot and effective networking have
-  not been integration-tested in Azure. Unit tests use Pulumi mocks and do not
-  validate Azure's control plane.
+  The independent Cilium platform stack was deployed from a private operator,
+  but is not integrated with the workflow. Kubeconfig delivery and Kubernetes
+  health checks remain separate. Do not treat successful machine configuration
+  as a ready cluster.
+- Image staging, first boot and initial bootstrap succeeded in the reference
+  deployment. Upgrades, recovery and custom-data access controls still require
+  verification. Unit tests use Pulumi mocks and do not validate Azure's
+  control plane.
 
 ## Before enabling nodes
 
@@ -107,8 +107,8 @@ in CI artifacts. After nodes are configured and their identity and private
 access are verified, set `lab:bootstrapCluster=true` for a connected operator,
 review a preview showing only the intended protected bootstrap resource, and
 apply it once. Preserve that flag and the protected state afterwards. The
-provider has not yet been integration-tested against Azure nodes, and the
-hosted workflow cannot perform the initial bootstrap without private routing.
+provider's full lifecycle remains unverified, and the hosted workflow cannot
+perform the initial bootstrap without private routing.
 
 The image-cache endpoint is a public data endpoint for a non-sensitive
 operating-system artifact. If public blob access is unacceptable in the
