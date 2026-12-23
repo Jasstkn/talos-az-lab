@@ -30,6 +30,7 @@ type GetClusterHealthArgs struct {
 	ClientConfiguration  GetClusterHealthClientConfiguration `pulumi:"clientConfiguration"`
 	ControlPlaneNodes    []string                            `pulumi:"controlPlaneNodes"`
 	Endpoints            []string                            `pulumi:"endpoints"`
+	K8sEndpoint          *string                             `pulumi:"k8sEndpoint"`
 	SkipKubernetesChecks *bool                               `pulumi:"skipKubernetesChecks"`
 	Timeouts             *GetClusterHealthTimeouts           `pulumi:"timeouts"`
 	WorkerNodes          []string                            `pulumi:"workerNodes"`
@@ -41,6 +42,7 @@ type GetClusterHealthResult struct {
 	ControlPlaneNodes    []string                            `pulumi:"controlPlaneNodes"`
 	Endpoints            []string                            `pulumi:"endpoints"`
 	Id                   string                              `pulumi:"id"`
+	K8sEndpoint          *string                             `pulumi:"k8sEndpoint"`
 	SkipKubernetesChecks *bool                               `pulumi:"skipKubernetesChecks"`
 	Timeouts             *GetClusterHealthTimeouts           `pulumi:"timeouts"`
 	WorkerNodes          []string                            `pulumi:"workerNodes"`
@@ -59,6 +61,7 @@ type GetClusterHealthOutputArgs struct {
 	ClientConfiguration  GetClusterHealthClientConfigurationInput `pulumi:"clientConfiguration"`
 	ControlPlaneNodes    pulumi.StringArrayInput                  `pulumi:"controlPlaneNodes"`
 	Endpoints            pulumi.StringArrayInput                  `pulumi:"endpoints"`
+	K8sEndpoint          pulumi.StringPtrInput                    `pulumi:"k8sEndpoint"`
 	SkipKubernetesChecks pulumi.BoolPtrInput                      `pulumi:"skipKubernetesChecks"`
 	Timeouts             GetClusterHealthTimeoutsPtrInput         `pulumi:"timeouts"`
 	WorkerNodes          pulumi.StringArrayInput                  `pulumi:"workerNodes"`
@@ -97,6 +100,10 @@ func (o GetClusterHealthResultOutput) Endpoints() pulumi.StringArrayOutput {
 
 func (o GetClusterHealthResultOutput) Id() pulumi.StringOutput {
 	return o.ApplyT(func(v GetClusterHealthResult) string { return v.Id }).(pulumi.StringOutput)
+}
+
+func (o GetClusterHealthResultOutput) K8sEndpoint() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v GetClusterHealthResult) *string { return v.K8sEndpoint }).(pulumi.StringPtrOutput)
 }
 
 func (o GetClusterHealthResultOutput) SkipKubernetesChecks() pulumi.BoolPtrOutput {

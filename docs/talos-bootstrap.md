@@ -2,7 +2,8 @@
 
 **Status: implemented in code, not deployed or verified in Azure.** This
 optional path provisions Talos nodes with a generated machine configuration
-on their first boot. It does not create Kubernetes or deploy Cilium. Review
+on their first boot. The separate bootstrap gate can initialize etcd, but
+does not install Cilium. Review
 the security trade-off, manual RBAC and expected VM/storage costs before
 enabling `lab:enableTalosNodes`.
 
@@ -29,7 +30,8 @@ enabling `lab:enableTalosNodes`.
    project.
 
 The existing deployment gates remain in force: the protected Talos stack
-requires explicit approval and `lab:enableTalosNodes=true`. The infrastructure
+requires explicit approval and `lab:enableTalosNodes=true`. The separate
+`lab:bootstrapCluster` gate defaults to false. The infrastructure
 stack creates the image cache only while Talos nodes are enabled. Disabling
 the flag removes the Talos VM resources and cache, but the protected PKI
 resource remains in the Talos stack and prevents accidental deletion until it
@@ -61,12 +63,15 @@ creates no billable Azure resources.
   Verify deployed subnet rules, NIC associations and effective rules before
   using Talos or Kubernetes APIs. Restrict Tailscale grants: router SNAT makes
   permitted tailnet clients appear as the router.
-- Each node receives configuration on first boot, but the deployment does not
-  invoke the provider's `MachineBootstrap` resource. The one-time etcd
-  bootstrap, Cilium installation, kubeconfig delivery and Kubernetes health
-  checks remain separate, unimplemented operations. Do not treat successful
-  machine configuration as a ready cluster, and never run an etcd bootstrap
-  against an existing cluster.
+- Each node receives configuration on first boot. Setting
+  `lab:bootstrapCluster=true` creates a protected provider `MachineBootstrap`
+  resource for the private control-plane address. The runner must have a
+  trusted private route to the Talos API: the existing GitHub runner does
+  not. Perform initial bootstrap only once from a connected operator; never
+  enable it on an existing cluster without reconciling its state. If bootstrap
+  succeeds but the response or state update is lost, inspect the cluster and
+  restore or import the bootstrap resource instead of blindly retrying.
+  Cilium, kubeconfig delivery and Kubernetes health checks remain separate.
 - Provider behavior, image staging, secret propagation through the real Azure
   provider, custom-data visibility, Talos boot and effective networking have
   not been integration-tested in Azure. Unit tests use Pulumi mocks and do not
@@ -92,6 +97,15 @@ creates no billable Azure resources.
    are absent from ordinary logs and that Azure custom-data access is limited
    to trusted operators. Do not use Talos APIs until the private route and
    Tailscale grants are verified.
+
+The Talos stack exports `talosconfig` as a Pulumi secret. Retrieve it only
+through a trusted operator into protected storage; never print it or include it
+in CI artifacts. After nodes are configured and their identity and private
+access are verified, set `lab:bootstrapCluster=true` for a connected operator,
+review a preview showing only the intended protected bootstrap resource, and
+apply it once. Preserve that flag and the protected state afterwards. The
+provider has not yet been integration-tested against Azure nodes, and the
+hosted workflow cannot perform the initial bootstrap without private routing.
 
 The image-cache endpoint is a public data endpoint for a non-sensitive
 operating-system artifact. If public blob access is unacceptable in the

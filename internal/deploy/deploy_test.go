@@ -67,8 +67,8 @@ config:
   lab:approvedToProvision: "true"
   lab:enableTalosNodes: "true"
   lab:resourceGroup: talos-az-lab
-  lab:talosVersion: v1.14.9
-  lab:kubernetesVersion: v1.34.2
+  lab:talosVersion: v1.15.0
+  lab:kubernetesVersion: v1.36.8
 `
 	public, _, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
@@ -158,7 +158,7 @@ func TestDeployStagesTalosImageAndSetsSecretSafeConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	accountName := foundation.TalosImageStorageName(s.SubscriptionID, lab.Name)
-	imageURL := "https://" + accountName + ".blob.core.windows.net/talos-images/" + foundation.TalosImageBlobName("v1.14.9")
+	imageURL := "https://" + accountName + ".blob.core.windows.net/talos-images/" + foundation.TalosImageBlobName("v1.15.0")
 	outputs := `{"resourceGroup":"talos-az-lab","location":"swedencentral","controlplane-0NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/controlplane-0","worker-01NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/worker-01","worker-02NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/worker-02","imageStorageAccountName":"` + accountName + `"}`
 	staged := false
 	var calls []string
@@ -169,7 +169,7 @@ func TestDeployStagesTalosImageAndSetsSecretSafeConfig(t *testing.T) {
 		}
 		return "", nil
 	}, nil, func(_ context.Context, account, version string) (string, error) {
-		staged = account == accountName && version == "v1.14.9"
+		staged = account == accountName && version == "v1.15.0"
 		return imageURL, nil
 	})
 	if err != nil {
@@ -204,9 +204,25 @@ func TestDeployRejectsTalosWithoutProvisioningKey(t *testing.T) {
 	}
 }
 
+func TestDeployRejectsInvalidTalosBootstrapFlag(t *testing.T) {
+	for _, line := range []string{
+		"  lab:bootstrapCluster: invalid\n",
+		"  lab:enableTalosNodes: \"false\"\n  lab:bootstrapCluster: \"true\"\n",
+	} {
+		s := talosSettings(t)
+		if strings.Contains(line, "enableTalosNodes") {
+			s.TalosConfig = strings.Replace(s.TalosConfig, "  lab:enableTalosNodes: \"true\"\n", "", 1)
+		}
+		s.TalosConfig += line
+		if err := s.Validate(); err == nil {
+			t.Fatal("invalid or node-disabled bootstrap must fail preflight")
+		}
+	}
+}
+
 func TestStageTalosImageRejectsUnpinnedInputs(t *testing.T) {
 	for _, input := range [][2]string{
-		{"invalid", "v1.14.9"},
+		{"invalid", "v1.15.0"},
 		{"talosimg0123456789ab", "latest"},
 	} {
 		if _, err := StageTalosImage(context.Background(), input[0], input[1]); err == nil {

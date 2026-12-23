@@ -29,8 +29,8 @@ func talosFixture(t *testing.T) TalosArgs {
 	}
 	return TalosArgs{
 		Lab: lab, ResourceGroup: lab.Name, SubscriptionID: "sub", Enabled: true,
-		Version: "v1.14.9", KubernetesVersion: "v1.34.2",
-		ImageURL:        "https://" + TalosImageStorageName("sub", lab.Name) + ".blob.core.windows.net/talos-images/" + TalosImageBlobName("v1.14.9"),
+		Version: "v1.15.0", KubernetesVersion: "v1.36.8",
+		ImageURL:        "https://" + TalosImageStorageName("sub", lab.Name) + ".blob.core.windows.net/talos-images/" + TalosImageBlobName("v1.15.0"),
 		ProvisioningKey: strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key))),
 		NICIDs: []string{
 			"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/controlplane",
@@ -53,8 +53,20 @@ func TestTalosDisabledCreatesNoResources(t *testing.T) {
 		len(m.byType("azure-native:compute:VirtualMachine")) != 0 {
 		t.Fatal("disabled Talos project may persist PKI but must create no billable Azure resources")
 	}
-	if secrets[0].Inputs["talosVersion"].StringValue() != "v1.14" {
+	if secrets[0].Inputs["talosVersion"].StringValue() != "v1.15" {
 		t.Fatal("persistent PKI must use a stable Talos minor-version contract across patch upgrades")
+	}
+	foundClientConfig := false
+	for _, call := range m.calls {
+		if call.Token == "talos:index/getClientConfiguration:getClientConfiguration" {
+			foundClientConfig = true
+			if call.Args["endpoints"].ArrayValue()[0].StringValue() != a.Lab.ControlPlaneIP {
+				t.Fatal("Talos client must target the private control-plane endpoint")
+			}
+		}
+	}
+	if !foundClientConfig {
+		t.Fatal("disabled stack must generate private Talos client configuration")
 	}
 }
 
@@ -81,12 +93,17 @@ func TestTalosFirstBootVMs(t *testing.T) {
 		if call.Token != "talos:index/getMachineConfiguration:getMachineConfiguration" {
 			continue
 		}
-		machineTypes[call.Args["machineType"].StringValue()]++
+		machineType := call.Args["machineType"].StringValue()
+		machineTypes[machineType]++
 		patches := call.Args["configPatches"].ArrayValue()
-		if len(patches) != 1 || !strings.Contains(patches[0].StringValue(), "name: none") ||
+		if len(patches) != 1 || !strings.Contains(patches[0].StringValue(), "kind: KubeFlannelCNIConfig\n$patch: delete") ||
 			!strings.Contains(patches[0].StringValue(), a.Lab.PodCIDR) ||
 			!strings.Contains(patches[0].StringValue(), a.Lab.ServiceCIDR) {
 			t.Fatal("each node must receive the CNI-disabled patch and configured cluster networks")
+		}
+		hasProxyPatch := strings.Contains(patches[0].StringValue(), "kind: KubeProxyConfig\nenabled: false")
+		if hasProxyPatch != (machineType == "controlplane") {
+			t.Fatal("only the control-plane config must disable kube-proxy")
 		}
 	}
 	if machineTypes["controlplane"] != 1 || machineTypes["worker"] != 2 {
@@ -132,7 +149,9 @@ func TestTalosRejectsInvalidInputs(t *testing.T) {
 	a := talosFixture(t)
 	for _, mutate := range []func(*TalosArgs){
 		func(a *TalosArgs) { a.Version = "latest" },
+		func(a *TalosArgs) { a.Version = "v1.14.9" },
 		func(a *TalosArgs) { a.KubernetesVersion = "latest" },
+		func(a *TalosArgs) { a.KubernetesVersion = "v1.38.0" },
 		func(a *TalosArgs) { a.ImageURL = "https://example.com/image.vhd" },
 		func(a *TalosArgs) { a.ProvisioningKey = "invalid" },
 		func(a *TalosArgs) { a.NICIDs = nil },
@@ -144,5 +163,30 @@ func TestTalosRejectsInvalidInputs(t *testing.T) {
 		if err := r.Validate(); err == nil {
 			t.Fatal("invalid Talos configuration must be rejected")
 		}
+	}
+}
+
+func TestTalosBootstrapIsOptInAndProtected(t *testing.T) {
+	a := talosFixture(t)
+	a.Bootstrap = true
+	m := &mocks{machineConfiguration: "test-machine-configuration"}
+	if err := pulumi.RunErr(func(ctx *pulumi.Context) error { return Talos(ctx, a) },
+		pulumi.WithMocks("talos", "test", m)); err != nil {
+		t.Fatal(err)
+	}
+	bootstraps := m.byType("talos:index/machineBootstrap:MachineBootstrap")
+	if len(bootstraps) != 1 || bootstraps[0].RegisterRPC == nil || !bootstraps[0].RegisterRPC.GetProtect() {
+		t.Fatal("enabled bootstrap must create one protected bootstrap resource")
+	}
+	bootstrap := bootstraps[0]
+	if bootstrap.Inputs["node"].StringValue() != a.Lab.ControlPlaneIP ||
+		bootstrap.Inputs["endpoint"].StringValue() != a.Lab.ControlPlaneIP ||
+		!bootstrap.Inputs["clientConfiguration"].IsSecret() ||
+		len(bootstrap.RegisterRPC.GetDependencies()) == 0 {
+		t.Fatal("bootstrap must depend on the control-plane VM and use private, secret credentials")
+	}
+	a.Enabled = false
+	if err := a.Validate(); err == nil {
+		t.Fatal("bootstrap must not be enabled without nodes")
 	}
 }

@@ -29,10 +29,11 @@ type TalosArgs struct {
 	ProvisioningKey   string
 	NICIDs            []string
 	Enabled           bool
+	Bootstrap         bool
 }
 
-var talosVersionPattern = regexp.MustCompile(`^v1\.14\.[0-9]+$`)
-var kubernetesVersionPattern = regexp.MustCompile(`^v1\.[0-9]+\.[0-9]+$`)
+var talosVersionPattern = regexp.MustCompile(`^v1\.15\.[0-9]+$`)
+var kubernetesVersionPattern = regexp.MustCompile(`^v1\.36\.[0-9]+$`)
 
 func (a TalosArgs) Validate() error {
 	if err := a.Lab.Validate(); err != nil {
@@ -42,7 +43,10 @@ func (a TalosArgs) Validate() error {
 		return errors.New("Talos resource group must match the lab")
 	}
 	if !talosVersionPattern.MatchString(a.Version) {
-		return errors.New("Talos version must be pinned to v1.14.x")
+		return errors.New("Talos version must be pinned to v1.15.x")
+	}
+	if a.Bootstrap && !a.Enabled {
+		return errors.New("Talos bootstrap requires enabled nodes")
 	}
 	if !a.Enabled {
 		return nil
@@ -84,6 +88,23 @@ func Talos(ctx *pulumi.Context, a TalosArgs) error {
 	if err != nil {
 		return err
 	}
+	clientConfiguration := secrets.ClientConfiguration.ApplyT(func(value talos.MachineSecretsClientConfiguration) (talos.GetClientConfigurationClientConfiguration, error) {
+		if value.CaCertificate == nil || value.ClientCertificate == nil || value.ClientKey == nil ||
+			*value.CaCertificate == "" || *value.ClientCertificate == "" || *value.ClientKey == "" {
+			return talos.GetClientConfigurationClientConfiguration{}, errors.New("Talos provider returned an incomplete client configuration")
+		}
+		return talos.GetClientConfigurationClientConfiguration{
+			CaCertificate: *value.CaCertificate, ClientCertificate: *value.ClientCertificate, ClientKey: *value.ClientKey,
+		}, nil
+	}).(talos.GetClientConfigurationClientConfigurationOutput)
+	clientConfiguration = pulumi.ToSecret(clientConfiguration).(talos.GetClientConfigurationClientConfigurationOutput)
+	clientConfig := talos.GetClientConfigurationOutput(ctx, talos.GetClientConfigurationOutputArgs{
+		ClusterName:         pulumi.String(a.Lab.Name),
+		ClientConfiguration: clientConfiguration,
+		Endpoints:           pulumi.StringArray{pulumi.String(a.Lab.ControlPlaneIP)},
+		Nodes:               pulumi.StringArray{pulumi.String(a.Lab.ControlPlaneIP)},
+	})
+	ctx.Export("talosconfig", pulumi.ToSecret(clientConfig.TalosConfig()))
 	if !a.Enabled {
 		return nil
 	}
@@ -101,6 +122,7 @@ func Talos(ctx *pulumi.Context, a TalosArgs) error {
 	if err != nil {
 		return err
 	}
+	var controlPlane *compute.VirtualMachine
 	for i, nicID := range a.NICIDs {
 		name, machineType := talosNodeName(i), "worker"
 		if i == 0 {
@@ -123,7 +145,7 @@ func Talos(ctx *pulumi.Context, a TalosArgs) error {
 			ClusterEndpoint: pulumi.String("https://" + a.Lab.ControlPlaneIP + ":6443"),
 			MachineType:     pulumi.String(machineType), TalosVersion: pulumi.StringPtr(a.Version),
 			KubernetesVersion: pulumi.StringPtr(a.KubernetesVersion), MachineSecrets: machineSecrets,
-			ConfigPatches: pulumi.StringArray{pulumi.String(talosMachineConfigPatch(a.Lab))},
+			ConfigPatches: pulumi.StringArray{pulumi.String(talosMachineConfigPatch(a.Lab, machineType))},
 		})
 		machineConfiguration := pulumi.ToSecret(configuration.MachineConfiguration()).(pulumi.StringOutput)
 		customData := machineConfiguration.ApplyT(func(value string) (string, error) {
@@ -136,7 +158,7 @@ func Talos(ctx *pulumi.Context, a TalosArgs) error {
 			}
 			return encoded, nil
 		}).(pulumi.StringOutput).ToStringPtrOutput()
-		_, err := compute.NewVirtualMachine(ctx, name, &compute.VirtualMachineArgs{
+		vm, err := compute.NewVirtualMachine(ctx, name, &compute.VirtualMachineArgs{
 			ResourceGroupName: pulumi.String(a.ResourceGroup), Location: pulumi.String(a.Lab.Location),
 			VmName: pulumi.String(name), HardwareProfile: &compute.HardwareProfileArgs{VmSize: pulumi.String(a.Lab.VMSize)},
 			NetworkProfile: &compute.NetworkProfileArgs{NetworkInterfaces: compute.NetworkInterfaceReferenceArray{
@@ -168,6 +190,26 @@ func Talos(ctx *pulumi.Context, a TalosArgs) error {
 		if err != nil {
 			return err
 		}
+		if i == 0 {
+			controlPlane = vm
+		}
+	}
+	if a.Bootstrap {
+		bootstrapClient := clientConfiguration.ApplyT(func(value talos.GetClientConfigurationClientConfiguration) talos.MachineBootstrapClientConfiguration {
+			return talos.MachineBootstrapClientConfiguration{
+				CaCertificate: value.CaCertificate, ClientCertificate: value.ClientCertificate, ClientKey: value.ClientKey,
+			}
+		}).(talos.MachineBootstrapClientConfigurationOutput)
+		bootstrapClient = pulumi.ToSecret(bootstrapClient).(talos.MachineBootstrapClientConfigurationOutput)
+		_, err := talos.NewMachineBootstrap(ctx, "etcd-bootstrap", &talos.MachineBootstrapArgs{
+			Node:                pulumi.String(a.Lab.ControlPlaneIP),
+			Endpoint:            pulumi.StringPtr(a.Lab.ControlPlaneIP),
+			ClientConfiguration: bootstrapClient.ToMachineBootstrapClientConfigurationPtrOutput(),
+		}, pulumi.Protect(true), pulumi.DependsOn([]pulumi.Resource{controlPlane}),
+			pulumi.AdditionalSecretOutputs([]string{"clientConfiguration"}))
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -194,19 +236,24 @@ func talosNodeName(index int) string {
 	return fmt.Sprintf("worker-%02d", index)
 }
 
-func talosMachineConfigPatch(lab config.Lab) string {
-	return fmt.Sprintf(`machine:
-  install:
-    disk: /dev/sda
-cluster:
-  network:
-    cni:
-      name: none
-    podSubnets:
-      - %s
-    serviceSubnets:
-      - %s
-  proxy:
-    disabled: true
+func talosMachineConfigPatch(lab config.Lab, machineType string) string {
+	patch := fmt.Sprintf(`apiVersion: v1alpha1
+kind: KubeNetworkConfig
+podSubnets:
+  - %s
+serviceSubnets:
+  - %s
+---
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
 `, lab.PodCIDR, lab.ServiceCIDR)
+	if machineType == "controlplane" {
+		patch += `---
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+`
+	}
+	return patch
 }
