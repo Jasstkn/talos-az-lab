@@ -1,0 +1,3 @@
+config:
+  lab:approvedToProvision: "false"
+  # Set lab:kubeconfig as a Pulumi secret, never in this file.

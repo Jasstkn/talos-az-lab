@@ -51,8 +51,9 @@ appear as the router, so restrictive Tailscale grants are essential.
    storage account stages the public upstream VHD as a page blob for Azure's
    managed-image API. Azure data-plane RBAC is a manual prerequisite. Nodes
    are still gated by `lab:enableTalosNodes` and protected deployment approval.
-   This does **not** perform the one-time etcd bootstrap or install Cilium;
-   those remain separate steps. See the
+   This does **not** perform the one-time etcd bootstrap or install Cilium.
+   The separate [Cilium platform stack](cilium.md) is not deployed or wired
+   into the workflow. See the
    [first-boot design and threat model](talos-bootstrap.md).
 3. **Router:** Tailscale [documents](https://tailscale.com/docs/features/workload-identity-federation)
    Azure managed-identity discovery on clients >=1.106.0. Tenant audience app,

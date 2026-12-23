@@ -63,8 +63,9 @@ creates no billable Azure resources.
   permitted tailnet clients appear as the router.
 - Each node receives configuration on first boot, but the deployment does not
   invoke the provider's `MachineBootstrap` resource. The one-time etcd
-  bootstrap, Cilium installation, kubeconfig delivery and Kubernetes health
-  checks remain separate, unimplemented operations. Do not treat successful
+  bootstrap, kubeconfig delivery and Kubernetes health checks remain
+  unimplemented. An independent Cilium platform stack exists but has not been
+  deployed or integrated with the workflow. Do not treat successful
   machine configuration as a ready cluster, and never run an etcd bootstrap
   against an existing cluster.
 - Provider behavior, image staging, secret propagation through the real Azure

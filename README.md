@@ -11,8 +11,9 @@ path. The protected GitHub Actions workflow has deployed the foundation and
 optional router VM. The router has enrolled in Tailscale, but node routing is
 untested. No Talos VMs or Kubernetes cluster have been deployed. Talos machine
 configuration is delivered as Azure custom data on first boot; Azure control
-plane readers can access it. The initial etcd bootstrap and Cilium installation
-remain separate, unimplemented steps.
+plane readers can access it. The initial etcd bootstrap remains unimplemented.
+An independent, opt-in Cilium platform stack is available but has not been
+deployed or verified against a cluster.
 The [implementation plan and blockers](docs/architecture.md) and expected
 costs must be reviewed before any Azure deployment.
 
@@ -41,4 +42,5 @@ production-ready configuration.
 
 Other documentation: [security](docs/security.md), [recovery](docs/recovery.md),
 [architecture](docs/architecture.md) and the
-[Talos first-boot design and limitations](docs/talos-bootstrap.md).
+[Talos first-boot design and limitations](docs/talos-bootstrap.md). See
+[Cilium platform](docs/cilium.md) for its prerequisites and limitations.
