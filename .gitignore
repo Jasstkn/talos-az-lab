@@ -24,4 +24,5 @@ controlplane.yaml
 worker.yaml
 state*.json
 *.bak*
-sdks/
+sdks/*
+!sdks/talos/

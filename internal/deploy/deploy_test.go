@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Jasstkn/talos-az-lab/internal/config"
+	"github.com/Jasstkn/talos-az-lab/internal/foundation"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -51,6 +53,33 @@ config:
 		LabConfig: string(data), Repository: "owner/repo", RepositoryOwnerID: "123", RepositoryID: "456",
 		SubscriptionID: "sub", TenantID: "tenant", VaultName: "vault",
 	}
+}
+
+func talosSettings(t *testing.T) Settings {
+	t.Helper()
+	s := fixture(t)
+	s.TalosConfig = `secretsprovider: azurekeyvault://vault.vault.azure.net/keys/talos
+encryptedkey: ciphertext
+config:
+  azure-native:subscriptionId: sub
+  azure-native:tenantId: tenant
+  lab:configFile: ../../.local/lab.dev.json
+  lab:approvedToProvision: "true"
+  lab:enableTalosNodes: "true"
+  lab:resourceGroup: talos-az-lab
+  lab:talosVersion: v1.14.9
+  lab:kubernetesVersion: v1.34.2
+`
+	public, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := ssh.NewPublicKey(public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.TalosProvisioningKey = strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))
+	return s
 }
 
 func TestDeployRejectsMismatchedScopesBeforeRunning(t *testing.T) {
@@ -119,6 +148,70 @@ func TestDeployRunsAllProjects(t *testing.T) {
 		"management:login,management:stack,management:preview,management:up"
 	if got := strings.Join(calls, ","); got != want {
 		t.Fatalf("unexpected commands: %s", got)
+	}
+}
+
+func TestDeployStagesTalosImageAndSetsSecretSafeConfig(t *testing.T) {
+	s := talosSettings(t)
+	lab, err := config.Decode(strings.NewReader(s.LabConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	accountName := foundation.TalosImageStorageName(s.SubscriptionID, lab.Name)
+	imageURL := "https://" + accountName + ".blob.core.windows.net/talos-images/" + foundation.TalosImageBlobName("v1.14.9")
+	outputs := `{"resourceGroup":"talos-az-lab","location":"swedencentral","controlplane-0NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/controlplane-0","worker-01NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/worker-01","worker-02NIC":"/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/networkInterfaces/worker-02","imageStorageAccountName":"` + accountName + `"}`
+	staged := false
+	var calls []string
+	err = Deploy(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
+		calls = append(calls, filepath.Base(dir)+":"+strings.Join(args, " "))
+		if filepath.Base(dir) == "infrastructure" && len(args) > 2 && args[0] == "stack" && args[1] == "output" {
+			return outputs, nil
+		}
+		return "", nil
+	}, nil, func(_ context.Context, account, version string) (string, error) {
+		staged = account == accountName && version == "v1.14.9"
+		return imageURL, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(calls, "\n")
+	for _, expected := range []string{
+		"infrastructure:config set lab:enableTalosImageStorage true",
+		"talos:config set lab:talosImageURL " + imageURL,
+		"talos:config set lab:controlplaneNIC",
+		"talos:preview",
+	} {
+		if !strings.Contains(joined, expected) {
+			t.Errorf("deployment is missing %q", expected)
+		}
+	}
+	if !staged {
+		t.Fatal("deployment must stage the pinned VHD after infrastructure is ready")
+	}
+}
+
+func TestDeployRejectsTalosWithoutProvisioningKey(t *testing.T) {
+	s := talosSettings(t)
+	s.TalosProvisioningKey = ""
+	called := false
+	err := Deploy(context.Background(), t.TempDir(), s, func(context.Context, string, ...string) (string, error) {
+		called = true
+		return "", nil
+	}, nil)
+	if err == nil || called {
+		t.Fatal("Talos deployment must fail preflight without a canonical public provisioning key")
+	}
+}
+
+func TestStageTalosImageRejectsUnpinnedInputs(t *testing.T) {
+	for _, input := range [][2]string{
+		{"invalid", "v1.14.9"},
+		{"talosimg0123456789ab", "latest"},
+	} {
+		if _, err := StageTalosImage(context.Background(), input[0], input[1]); err == nil {
+			t.Fatal("Talos image staging must reject unpinned versions and invalid storage account names")
+		}
 	}
 }
 

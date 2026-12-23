@@ -1,0 +1,3 @@
+name: talos-az-lab-talos
+runtime: go
+description: Opt-in Talos cluster nodes with first-boot machine configuration

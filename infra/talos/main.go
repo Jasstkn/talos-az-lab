@@ -21,8 +21,13 @@ func main() {
 			return err
 		}
 		enabled := c.GetBool("enableTalosNodes")
-		if enabled && (c.Get("talosImageURL") == "" || c.Get("talosVersion") == "") {
-			return errors.New("Talos image URL and version are required")
+		if enabled && (c.Get("talosVersion") == "" || c.Get("kubernetesVersion") == "" || c.Get("talosImageURL") == "") {
+			return errors.New("Talos image URL and pinned Talos and Kubernetes versions are required")
+		}
+		azure := config.New(ctx, "azure-native")
+		subscriptionID := azure.Get("subscriptionId")
+		if enabled && subscriptionID == "" {
+			return errors.New("Talos provisioning requires azure-native:subscriptionId")
 		}
 		var nicIDs []string
 		if enabled {
@@ -32,8 +37,9 @@ func main() {
 				c.Require("worker2NIC"))
 		}
 		return foundation.Talos(ctx, foundation.TalosArgs{
-			Lab: lab, ResourceGroup: c.Require("resourceGroup"), ImageURL: c.Get("talosImageURL"),
-			Version:         c.Get("talosVersion"),
+			Lab: lab, ResourceGroup: c.Require("resourceGroup"), SubscriptionID: subscriptionID,
+			ImageURL: c.Get("talosImageURL"),
+			Version:  c.Get("talosVersion"), KubernetesVersion: c.Get("kubernetesVersion"),
 			ProvisioningKey: os.Getenv("AZURE_TALOS_PROVISIONING_PUBLIC_KEY"),
 			NICIDs:          nicIDs, Enabled: enabled,
 		})

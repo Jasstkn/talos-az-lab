@@ -4,12 +4,15 @@ Private Talos Kubernetes lab on Azure, using Pulumi and Go. The intended
 cluster has one control plane, two workers, Cilium and private Tailscale
 access; Azure Load Balancer provides outbound-only SNAT.
 
-**Status: foundation only.** This repository validates configuration and
-provides Pulumi projects for the state backend, private networking, an
-optional temporary Tailscale router and a disabled-by-default Talos maintenance
-project. The protected GitHub Actions workflow has deployed the foundation and
+**Status: foundation and first-boot path.** This repository validates
+configuration and provides Pulumi projects for the state backend, private
+networking, an optional temporary Tailscale router and a gated Talos cluster
+path. The protected GitHub Actions workflow has deployed the foundation and
 optional router VM. The router has enrolled in Tailscale, but node routing is
-untested. Talos VMs, Kubernetes and applications are not deployed.
+untested. No Talos VMs or Kubernetes cluster have been deployed. Talos machine
+configuration is delivered as Azure custom data on first boot; Azure control
+plane readers can access it. The initial etcd bootstrap and Cilium installation
+remain separate, unimplemented steps.
 The [implementation plan and blockers](docs/architecture.md) and expected
 costs must be reviewed before any Azure deployment.
 
@@ -28,12 +31,14 @@ network range against your actual home, Azure and tailnet routes. Validate it
 with `go run ./cmd/lab validate -config path/to/lab.json`. Validation cannot
 discover your network inventory or Azure quotas.
 
-To deploy **only the foundation to Azure**, first obtain explicit architecture
-and spending approval, complete the manual prerequisites and follow
-[bootstrap](docs/bootstrap.md). All three projects reject operations unless
-`lab:approvedToProvision` is explicitly set. No cluster can be deployed from
-this revision; don't use examples as production-ready configuration.
+To deploy the foundation or enable Talos nodes, first obtain explicit
+architecture and spending approval, complete the manual prerequisites and
+follow [bootstrap](docs/bootstrap.md). Talos VMs additionally require
+`lab:enableTalosNodes=true`, a public provisioning key and a reviewed
+deployment. The nodes receive secret machine configuration at creation and
+cannot update Azure custom data in place. Do not use examples as
+production-ready configuration.
 
 Other documentation: [security](docs/security.md), [recovery](docs/recovery.md),
 [architecture](docs/architecture.md) and the
-[candidate secure Talos bootstrap](docs/talos-bootstrap.md).
+[Talos first-boot design and limitations](docs/talos-bootstrap.md).

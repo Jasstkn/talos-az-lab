@@ -35,6 +35,15 @@ deploy Azure resources or alter the tailnet before approval.
   keys required by each operator. Scope carefully and test access after role
   propagation. Distinguish management-plane access from Blob/Key Vault
   data-plane access.
+- Before enabling Talos nodes, grant the GitHub deployment identity
+  **Storage Blob Data Contributor** on the lab resource group. The optional
+  first-boot workflow uploads the public Talos VHD as an Azure page blob using
+  Entra-authenticated Azure CLI access; resource-group Contributor alone does
+  not include blob data actions. Role assignment administration is manual.
+  The infrastructure stack creates a separate image-cache account only while
+  Talos nodes are enabled. Its account key is disabled and only the
+  version-pinned OS image container is publicly readable. Confirm subscription
+  policy permits this public, non-secret image before enabling the stack.
 - The state account and vault currently use Azure's public service endpoints,
   authenticated with Entra; network restrictions/private endpoints are **not**
   implemented. Assess and configure the needed firewall/egress policy before
@@ -64,6 +73,11 @@ deploy Azure resources or alter the tailnet before approval.
   the protected `AZURE_ROUTER_PROVISIONING_PUBLIC_KEY` environment variable.
   Azure requires this even though cloud-init disables SSH; generate it without
   retaining the corresponding private key or using a personal login key.
+- Talos Azure VMs also require a canonical Ed25519 public provisioning key in
+  the protected GitHub environment variable
+  `AZURE_TALOS_PROVISIONING_PUBLIC_KEY`. Azure retains this public value in the
+  VM model; Talos does not use it to enable SSH, and a private key is not
+  required. Keep the public value stable for the VM lifetime.
 - The operator has its own identity requirements, separate from CI/router.
   Kubernetes-service-account federation requires public OIDC discovery; do not
   expose the private API to achieve it. A tightly scoped, rotated Tailscale

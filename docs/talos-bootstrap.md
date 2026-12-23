@@ -1,97 +1,99 @@
-# Candidate: private Talos bootstrap without secret custom data
+# Talos first-boot configuration
 
-**Status: source-supported design, not verified in Azure.** Do not create the
-test VM until architecture and costs have been approved. This does not bypass
-the current provisioning gate or implement a cluster.
+**Status: implemented in code, not deployed or verified in Azure.** This
+optional path provisions Talos nodes with a generated machine configuration
+on their first boot. It does not create Kubernetes or deploy Cilium. Review
+the security trade-off, manual RBAC and expected VM/storage costs before
+enabling `lab:enableTalosNodes`.
 
-## Evidence
+## What the deployment does
 
-- In Talos v1.14.8, the
-  [Azure platform implementation](https://github.com/siderolabs/talos/blob/v1.14.8/internal/app/machined/pkg/runtime/v1alpha1/platform/azure/azure.go)
-  obtains configuration from the OVF CD and returns `ErrNoConfigSource`
-  when custom data is absent. Its network configuration independently uses
-  Azure IMDS and DHCP on `eth0`.
-- The [configuration acquisition flow](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/acquire)
-  describes maintenance mode when configuration remains incomplete. The
-  [Azure platform description](https://docs.siderolabs.com/talos/v1.14/learn-more/talos-platform-configuration#microsoft-azure)
-  also says to supply custom data, so boot and reachability in Azure must be
-  tested rather than assumed.
-- The [maintenance-mode documentation](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/insecure)
-  says the self-signed certificate fingerprint is printed on the machine
-  console and can be verified using `--cert-fingerprint`. Talos Azure source
-  sets `console=ttyS0,115200n8`. Azure
-  [boot diagnostics](https://learn.microsoft.com/en-us/azure/virtual-machines/boot-diagnostics)
-  collects serial output. It is not yet demonstrated that the fingerprint
-  appears in the Azure boot log for this image/version.
-- The [Talos provider 0.12.0 machine configuration apply schema](https://github.com/siderolabs/terraform-provider-talos/blob/v0.12.0/docs/resources/machine_configuration_apply.md)
-  does not document a fingerprint input. Do not silently downgrade to an
-  unpinned provider connection. Initial application may require an explicit,
-  separately audited `talosctl` bootstrap step; use the provider for ongoing
-  mTLS management only after verifying its behavior and secret propagation.
+1. The Talos stack creates a protected Talos `MachineSecrets` resource. Its
+   persistent cluster secrets and client configuration are marked as Pulumi
+   secret outputs and encrypted by the stack's dedicated Key Vault key.
+2. The workflow downloads the pinned Talos Azure VHD over HTTPS from the
+   official Image Factory. It uploads the VHD once as a page blob to a
+   dedicated image cache in the lab resource group. The account disables
+   shared-key access and uses Entra ID for writes. Only the image container is
+   configured for anonymous blob reads, required by Azure Compute when
+   creating a managed image from the VHD.
+3. The Talos provider generates separate control-plane and worker machine
+   configurations from the persistent secrets. The configuration disables
+   the default CNI and kube-proxy, and sets the lab's pod/service networks.
+   Pulumi marks each configuration and the base64-encoded Azure custom data as
+   secret. Azure receives that data in the VM model at creation.
+4. Nodes use their private subnet NICs, no public IP, disabled password
+   authentication and no Azure VM agent. The public-only SSH key is included
+   because Azure's Linux VM API requires a provisioning key; Talos does not
+   use it to enable SSH. No private key is generated or retained by this
+   project.
 
-## Trust and access boundaries
+The existing deployment gates remain in force: the protected Talos stack
+requires explicit approval and `lab:enableTalosNodes=true`. The infrastructure
+stack creates the image cache only while Talos nodes are enabled. Disabling
+the flag removes the Talos VM resources and cache, but the protected PKI
+resource remains in the Talos stack and prevents accidental deletion until it
+is explicitly unprotected. With nodes disabled, that stack may persist PKI but
+creates no billable Azure resources.
 
-Fingerprint pinning authenticates the **node to the bootstrap client**; the
-maintenance API itself does **not authenticate clients**. Anyone who can
-reach it can attempt configuration. During initial boot use a separate,
-strict bootstrap NSG/NIC policy that admits TCP 50000 only from the temporary
-management router, not from peer nodes, the Internet or other VNet resources.
-Restrict Azure permissions to modify NICs, NSGs, routes, VM identity and
-diagnostic output. The infrastructure project defines a separate maintenance
-NSG on each node NIC in addition to the subnet NSG. Before creating a test VM,
-verify both deployed NSG rule sets, the NIC association and restrictive
-Tailscale grants. After boot, verify effective rules before using the API.
-The NIC NSG intentionally blocks normal cluster traffic; an authenticated,
-per-node transition to normal networking has not yet been implemented.
+## Trust boundaries and limitations
 
-Use the fresh fingerprint from that specific VM's trusted Azure console or
-boot-diagnostics output. Verify the VM resource ID, its NIC/private IP and the
-current boot; do not copy it from a network connection to the target or rely
-on stale logs. Fail closed if fingerprint evidence is missing, ambiguous or
-changes; certificates can change on reboot. Secure the administrative machine
-and route Tailscale access to the router using least-privilege grants. Confirm
-whether subnet-router SNAT is enabled and verify effective NSG rules.
+- **Azure custom data is not secret from Azure administrators.** Marking it as
+  a Pulumi secret encrypts the Pulumi state and redacts CLI output, but does
+  not stop sufficiently privileged Azure control-plane principals from
+  reading VM model/custom-data values. Restrict VM read, VM write, NIC/NSG
+  changes, state access and Key Vault decrypt permissions. Do not put an
+  unrelated credential or long-lived user key in custom data.
+- Azure custom data cannot be updated for an existing VM. A changed
+  configuration may require VM replacement; review every preview and never
+  assume configuration changes will be applied in place. The bootstrap process
+  must not regenerate cluster secrets on each deployment.
+- The image cache is **publicly readable by blob URL** and contains only the
+  version-pinned public Talos OS image, not cluster secrets. The deployment
+  identity needs the separately administered `Storage Blob Data Contributor`
+  role at the lab resource-group scope to upload it. An Azure policy that
+  forbids public blob access blocks this design and must not be bypassed.
+- The Azure subnet NSG allows traffic among the configured node IPs and TCP
+  6443/50000 from the management router, then denies other inbound traffic.
+  The source configuration removes the former maintenance-only NIC NSG. Its
+  existing Azure associations remain until the infrastructure stack is
+  updated; that update runs before node creation in the deployment workflow.
+  Verify deployed subnet rules, NIC associations and effective rules before
+  using Talos or Kubernetes APIs. Restrict Tailscale grants: router SNAT makes
+  permitted tailnet clients appear as the router.
+- Each node receives configuration on first boot, but the deployment does not
+  invoke the provider's `MachineBootstrap` resource. The one-time etcd
+  bootstrap, Cilium installation, kubeconfig delivery and Kubernetes health
+  checks remain separate, unimplemented operations. Do not treat successful
+  machine configuration as a ready cluster, and never run an etcd bootstrap
+  against an existing cluster.
+- Provider behavior, image staging, secret propagation through the real Azure
+  provider, custom-data visibility, Talos boot and effective networking have
+  not been integration-tested in Azure. Unit tests use Pulumi mocks and do not
+  validate Azure's control plane.
 
-## Disposable validation, after approval
+## Before enabling nodes
 
-1. Create a single disposable private VM using the pinned Talos Azure image,
-   with **no** secret-containing custom data, no public IP, managed boot
-   diagnostics and a tightly isolated maintenance NSG. Record the image
-   version, VM ID, private NIC IP and current boot time. Avoid modifying an
-   existing cluster. The temporary router must be independently deployable.
-2. From Azure's trusted VM boot diagnostics, obtain the fingerprint emitted
-   for that boot and confirm maintenance mode. Confirm that TCP 50000 is
-   reachable only through the authorized private path. If logs are missing,
-   the machine fails to boot, or the expected isolation cannot be verified,
-   stop; do not fall back to unauthenticated, unpinned configuration.
-3. Generate an ephemeral **test-only** Talos configuration in a protected
-   temporary location. From the authorized private path, first confirm a
-   deliberately incorrect fingerprint is rejected without applying config.
-   Then use the console fingerprint:
+1. Read [manual prerequisites](prerequisites.md), [security](security.md) and
+   [architecture](architecture.md); review actual Azure prices and quotas.
+2. Have an Azure administrator assign Storage Blob Data Contributor to the
+   deployment identity at the lab resource-group scope. Verify the separate
+   Talos Key Vault key and encrypted state access.
+3. Set the public-only `AZURE_TALOS_PROVISIONING_PUBLIC_KEY` repository
+   environment variable. Use a canonical Ed25519 public key, not a personal
+   login key. Keep it stable for the VM lifetime; Azure retains it in the VM
+   model even though Talos does not enable SSH.
+4. Set a supported pinned Talos version, Kubernetes version and
+   `lab:enableTalosNodes=true` in the protected Talos stack config. Review the
+   configuration, node count, image storage and VM costs. Approve the protected
+   deployment only after checking the preview.
+5. After provisioning, verify VM/NIC resource IDs, current boot and effective
+   NSG rules through trusted Azure control-plane access. Confirm that secrets
+   are absent from ordinary logs and that Azure custom-data access is limited
+   to trusted operators. Do not use Talos APIs until the private route and
+   Tailscale grants are verified.
 
-   ```sh
-   talosctl apply-config --insecure --cert-fingerprint '<console-fingerprint>' \
-     --nodes '<private-node-ip>' --file '<protected-test-config>'
-   ```
-
-   Never paste machine configuration into logs or command arguments. Do not
-   reuse a real cluster's CA or machine secrets in this experiment.
-4. Confirm the node leaves maintenance mode and responds using the expected
-   mTLS credentials, not `--insecure`. Test whether a reboot before
-   configuration changes the fingerprint and whether stale console output is
-   distinguishable. Verify that custom data/state/diagnostic logs do not
-   contain the test secret. Do not output its value during inspection.
-5. Record evidence without secrets; destroy the disposable VM and disk and
-   remove temporary credentials/configuration securely. Account for residual
-   image, diagnostics and network charges. If the experiment succeeds, design
-   a protected, auditable one-time application step and move each node to its
-   normal network policy only after mTLS verification. Cluster PKI must
-   persist across deployments, and etcd bootstrap must remain explicit and
-   one-time.
-
-Image availability, Azure managed boot diagnostics, console capture, no-config
-fallback, the precise provider boundary and the authenticated second step
-remain acceptance gates, not guarantees. The repository now contains a
-disabled-by-default `infra/talos` stack for pinned Talos `v1.14.9` maintenance
-mode. It creates no image or VM unless `lab:enableTalosNodes` is explicitly true
-and separate Azure/Talos approval is recorded.
+The image-cache endpoint is a public data endpoint for a non-sensitive
+operating-system artifact. If public blob access is unacceptable in the
+subscription, do not enable this path; implement a private Azure-supported
+image import mechanism before deployment instead.

@@ -17,12 +17,22 @@
   Don't lose historical encryption keys when rotating; old checkpoints can
   still require the old provider/key.
 - No real credentials, machine configuration, kubeconfig, private keys or
-  tokens belong in Git, logs, workflow artifacts, VM custom data or examples.
-  A private repository and `.gitignore` do not make secrets safe.
-- Until provider behavior is validated, assume generated Talos secrets,
-  kubeconfig, client configuration and machine configuration can leak unless
-  marked with `pulumi.ToSecret` / `additionalSecretOutputs` and verified in
-  encrypted state. `pulumi stack export --show-secrets` is unsafe.
+  tokens belong in Git, logs, workflow artifacts or examples. Talos machine
+  configuration is intentionally passed in Azure custom data for first boot.
+  Pulumi marks it secret, but Azure makes VM model data available to sufficiently
+  privileged control-plane readers, and custom data cannot be updated in place.
+  Do not treat Pulumi encryption as protecting Azure's control plane.
+- Persistent Talos machine secrets and generated client configuration are
+  marked as secret outputs on the protected Talos stack; per-node machine
+  configuration and base64-encoded Azure custom data are also secret inputs.
+  Verify real state and access controls before provisioning. Never use
+  `pulumi stack export --show-secrets`.
+- The optional image cache contains only the public, version-pinned Talos OS
+  VHD. Its dedicated account disables shared keys and requires Entra ID for
+  writes; only that image container allows anonymous blob reads, which Azure
+  Compute needs to create the managed image. Scope `Storage Blob Data
+  Contributor` to the lab resource group and restrict who can modify the
+  storage account or replace the published blob.
 - GitHub PR validation has read-only permissions and no cloud or tailnet
   credentials. The protected deployment workflow uses an exact immutable
   repository/environment OIDC subject and scoped Azure roles. It never runs

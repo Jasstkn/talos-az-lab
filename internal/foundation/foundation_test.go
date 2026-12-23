@@ -12,8 +12,10 @@ import (
 )
 
 type mocks struct {
-	mu        sync.Mutex
-	resources []pulumi.MockResourceArgs
+	mu                   sync.Mutex
+	resources            []pulumi.MockResourceArgs
+	calls                []pulumi.MockCallArgs
+	machineConfiguration string
 }
 
 func (m *mocks) NewResource(args pulumi.MockResourceArgs) (string, resource.PropertyMap, error) {
@@ -28,10 +30,22 @@ func (m *mocks) NewResource(args pulumi.MockResourceArgs) (string, resource.Prop
 	if args.TypeToken == "azure-native:managedidentity:UserAssignedIdentity" {
 		out["clientId"] = resource.NewStringProperty("11111111-1111-1111-1111-111111111111")
 	}
+	if args.TypeToken == "talos:index/machineSecrets:MachineSecrets" {
+		out["machineSecrets"] = resource.NewObjectProperty(resource.PropertyMap{})
+		out["clientConfiguration"] = resource.NewObjectProperty(resource.PropertyMap{})
+	}
 	return "/subscriptions/test/resourceGroups/test/" + args.Name, out, nil
 }
 
-func (m *mocks) Call(pulumi.MockCallArgs) (resource.PropertyMap, error) {
+func (m *mocks) Call(args pulumi.MockCallArgs) (resource.PropertyMap, error) {
+	m.mu.Lock()
+	m.calls = append(m.calls, args)
+	m.mu.Unlock()
+	if args.Token == "talos:index/getMachineConfiguration:getMachineConfiguration" {
+		return resource.PropertyMap{
+			"machineConfiguration": resource.NewStringProperty(m.machineConfiguration),
+		}, nil
+	}
 	return resource.PropertyMap{}, nil
 }
 
@@ -67,9 +81,8 @@ func TestNetworkSecurityInvariants(t *testing.T) {
 		if ip["privateIPAllocationMethod"].StringValue() != "Static" || len(ip["loadBalancerBackendAddressPools"].ArrayValue()) != 1 {
 			t.Errorf("%s must use static private IP and LB pool", nic.Name)
 		}
-		nsg := nic.Inputs["networkSecurityGroup"].ObjectValue()
-		if !strings.HasSuffix(nsg["id"].StringValue(), "/talos-maintenance") {
-			t.Errorf("%s must use the maintenance isolation NSG", nic.Name)
+		if !nic.Inputs["networkSecurityGroup"].IsNull() {
+			t.Errorf("%s must inherit the configured subnet NSG", nic.Name)
 		}
 	}
 	lbs := m.byType("azure-native:network:LoadBalancer")
@@ -91,8 +104,11 @@ func TestNetworkSecurityInvariants(t *testing.T) {
 		t.Error("default outbound access must be disabled")
 	}
 	nsgs := m.byType("azure-native:network:NetworkSecurityGroup")
-	if len(nsgs) != 2 {
-		t.Fatal("expected subnet and maintenance NSGs")
+	if len(nsgs) != 1 {
+		t.Fatal("expected only the subnet NSG")
+	}
+	if len(m.byType("azure-native:storage:StorageAccount")) != 0 {
+		t.Fatal("Talos image storage must not be created by the default network stack")
 	}
 	for _, nsg := range nsgs {
 		rules := nsg.Inputs["securityRules"].ArrayValue()
@@ -107,40 +123,37 @@ func TestNetworkSecurityInvariants(t *testing.T) {
 		if !foundDeny {
 			t.Errorf("%s must explicitly deny other inbound traffic", nsg.Name)
 		}
-		if nsg.Name == "talos-maintenance" {
-			if len(rules) != 2 {
-				t.Fatal("maintenance NSG must permit only the router and deny all other inbound traffic")
-			}
-			allow := rules[0].ObjectValue()
-			if allow["name"].StringValue() != "router-maintenance" ||
-				allow["access"].StringValue() != "Allow" ||
-				allow["direction"].StringValue() != "Inbound" ||
-				allow["protocol"].StringValue() != "Tcp" ||
-				allow["priority"].NumberValue() != 100 ||
-				allow["sourceAddressPrefix"].StringValue() != c.ManagementIP+"/32" ||
-				allow["destinationPortRange"].StringValue() != "50000" {
-				t.Error("maintenance NSG must admit only the router to TCP 50000")
-			}
-			destinations := allow["destinationAddressPrefixes"].ArrayValue()
-			if len(destinations) != 1+len(c.WorkerIPs) {
-				t.Error("maintenance NSG must target only configured nodes")
-			}
-			for i, ip := range append([]string{c.ControlPlaneIP}, c.WorkerIPs...) {
-				if len(destinations) > i && destinations[i].StringValue() != ip+"/32" {
-					t.Errorf("maintenance destination %d must be the configured node IP", i)
-				}
-			}
-			deny := rules[1].ObjectValue()
-			if deny["access"].StringValue() != "Deny" ||
-				deny["direction"].StringValue() != "Inbound" ||
-				deny["priority"].NumberValue() != 4000 ||
-				deny["sourceAddressPrefix"].StringValue() != "*" ||
-				deny["destinationAddressPrefix"].StringValue() != "*" ||
-				deny["sourcePortRange"].StringValue() != "*" ||
-				deny["destinationPortRange"].StringValue() != "*" {
-				t.Error("maintenance NSG must deny all other inbound traffic")
-			}
-		}
+	}
+}
+
+func TestNetworkTalosImageStorageIsOptInAndLockedDown(t *testing.T) {
+	c, err := config.Load("../../config/lab.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &mocks{}
+	err = pulumi.RunErr(func(ctx *pulumi.Context) error {
+		return NetworkWithTalosImageStorage(ctx, c, "subscription-id", true)
+	}, pulumi.WithMocks("lab", "test", m))
+	if err != nil {
+		t.Fatal(err)
+	}
+	accounts := m.byType("azure-native:storage:StorageAccount")
+	containers := m.byType("azure-native:storage:BlobContainer")
+	if len(accounts) != 1 || len(containers) != 1 {
+		t.Fatal("enabled Talos image storage must create one account and one container")
+	}
+	account := accounts[0].Inputs
+	if !account["allowBlobPublicAccess"].BoolValue() ||
+		account["allowSharedKeyAccess"].BoolValue() ||
+		!account["defaultToOAuthAuthentication"].BoolValue() ||
+		!account["enableHttpsTrafficOnly"].BoolValue() ||
+		account["minimumTlsVersion"].StringValue() != "TLS1_2" ||
+		account["allowCrossTenantReplication"].BoolValue() {
+		t.Fatal("image storage must use anonymous blob reads, Entra writes, HTTPS/TLS 1.2 and no cross-tenant replication")
+	}
+	if containers[0].Inputs["publicAccess"].StringValue() != "Blob" {
+		t.Fatal("only individual Talos image blobs may be publicly readable")
 	}
 }
 

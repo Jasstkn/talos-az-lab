@@ -1,23 +1,59 @@
 package foundation
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/Jasstkn/talos-az-lab/internal/config"
 	"github.com/pulumi/pulumi-azure-native-sdk/network/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/resources/v3"
+	"github.com/pulumi/pulumi-azure-native-sdk/storage/v3"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
 func Network(ctx *pulumi.Context, c config.Lab) error {
+	return buildNetwork(ctx, c, "", false)
+}
+
+func NetworkWithTalosImageStorage(ctx *pulumi.Context, c config.Lab, subscriptionID string, enabled bool) error {
+	return buildNetwork(ctx, c, subscriptionID, enabled)
+}
+
+func buildNetwork(ctx *pulumi.Context, c config.Lab, subscriptionID string, talosImageStorage bool) error {
 	if err := c.Validate(); err != nil {
 		return err
+	}
+	if talosImageStorage && strings.TrimSpace(subscriptionID) == "" {
+		return errors.New("Talos image storage requires an Azure subscription ID")
 	}
 	rg, err := resources.NewResourceGroup(ctx, "cluster", &resources.ResourceGroupArgs{
 		ResourceGroupName: pulumi.String(c.Name), Location: pulumi.String(c.Location),
 	})
 	if err != nil {
 		return err
+	}
+	if talosImageStorage {
+		account, err := storage.NewStorageAccount(ctx, "talos-image-store", &storage.StorageAccountArgs{
+			AccountName: pulumi.StringPtr(TalosImageStorageName(subscriptionID, c.Name)), ResourceGroupName: rg.Name,
+			Location: rg.Location, Kind: storage.KindStorageV2,
+			Sku:                   storage.SkuArgs{Name: storage.SkuName_Standard_LRS},
+			AllowBlobPublicAccess: pulumi.BoolPtr(true), AllowSharedKeyAccess: pulumi.BoolPtr(false),
+			DefaultToOAuthAuthentication: pulumi.BoolPtr(true), EnableHttpsTrafficOnly: pulumi.BoolPtr(true),
+			MinimumTlsVersion: pulumi.StringPtr("TLS1_2"), AllowCrossTenantReplication: pulumi.BoolPtr(false),
+			Tags: pulumi.StringMap{"purpose": pulumi.String("public-talos-image-cache")},
+		})
+		if err != nil {
+			return err
+		}
+		_, err = storage.NewBlobContainer(ctx, "talos-image-container", &storage.BlobContainerArgs{
+			ResourceGroupName: rg.Name, AccountName: account.Name,
+			ContainerName: pulumi.StringPtr("talos-images"), PublicAccess: storage.PublicAccessBlob,
+		})
+		if err != nil {
+			return err
+		}
+		ctx.Export("imageStorageAccountName", account.Name)
 	}
 	nodeIPs := append([]string{c.ControlPlaneIP}, c.WorkerIPs...)
 	prefixes := pulumi.StringArray{}
@@ -39,26 +75,6 @@ func Network(ctx *pulumi.Context, c config.Lab) error {
 				SourceAddressPrefix: pulumi.String(c.ManagementIP + "/32"), DestinationAddressPrefixes: prefixes,
 				SourcePortRange:       pulumi.String("*"),
 				DestinationPortRanges: pulumi.StringArray{pulumi.String("6443"), pulumi.String("50000")},
-			},
-			&network.SecurityRuleTypeArgs{
-				Name: pulumi.String("deny-other-inbound"), Priority: pulumi.Int(4000),
-				Direction: pulumi.String("Inbound"), Access: pulumi.String("Deny"), Protocol: pulumi.String("*"),
-				SourceAddressPrefix: pulumi.String("*"), DestinationAddressPrefix: pulumi.String("*"),
-				SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("*"),
-			},
-		},
-	})
-	if err != nil {
-		return err
-	}
-	maintenanceNSG, err := network.NewNetworkSecurityGroup(ctx, "talos-maintenance", &network.NetworkSecurityGroupArgs{
-		ResourceGroupName: rg.Name, Location: rg.Location,
-		SecurityRules: network.SecurityRuleTypeArray{
-			&network.SecurityRuleTypeArgs{
-				Name: pulumi.String("router-maintenance"), Priority: pulumi.Int(100),
-				Direction: pulumi.String("Inbound"), Access: pulumi.String("Allow"), Protocol: pulumi.String("Tcp"),
-				SourceAddressPrefix: pulumi.String(c.ManagementIP + "/32"), DestinationAddressPrefixes: prefixes,
-				SourcePortRange: pulumi.String("*"), DestinationPortRange: pulumi.String("50000"),
 			},
 			&network.SecurityRuleTypeArgs{
 				Name: pulumi.String("deny-other-inbound"), Priority: pulumi.Int(4000),
@@ -125,7 +141,6 @@ func Network(ctx *pulumi.Context, c config.Lab) error {
 		}
 		nic, err := network.NewNetworkInterface(ctx, name, &network.NetworkInterfaceArgs{
 			ResourceGroupName: rg.Name, Location: rg.Location, EnableIPForwarding: pulumi.Bool(false),
-			NetworkSecurityGroup: &network.NetworkSecurityGroupTypeArgs{Id: maintenanceNSG.ID()},
 			IpConfigurations: network.NetworkInterfaceIPConfigurationArray{&network.NetworkInterfaceIPConfigurationArgs{
 				Name: pulumi.String("primary"), Primary: pulumi.Bool(true),
 				PrivateIPAllocationMethod: pulumi.String("Static"), PrivateIPAddress: pulumi.String(ip),
