@@ -31,7 +31,8 @@ can potentially reach Talos. Restrict those permissions.
    administration; the marker account uses versioning and 30-day soft delete,
    which are not a substitute for an independent tested backup.
 3. This adds billable resources. The NAT gateway and public IP remain until
-   intentionally removed; the script's ACI is temporary. Review current
+   intentionally removed; Azure attempts to clean up the script's ACI, but
+   cleanup can fail and must be monitored. Review current
    regional prices and quotas, budget impact, storage and egress charges before
    enabling. Protected resources prevent accidental deletion but do not cap
    spending.
