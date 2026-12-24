@@ -14,10 +14,11 @@ Standard LB with one public egress IP and explicit TCP/UDP outbound SNAT. There
 are no inbound LB rules. `infra/management` creates the independently managed
 router identity and optionally creates a private Ubuntu router VM. All
 projects default to refusing provisioning; the router also defaults to off.
-The foundation, three Talos VMs and optional router VM have been deployed.
-An operator bootstrapped etcd and installed Cilium over the private route.
-All three nodes were Ready, and DNS, Services and cross-node pod traffic
-were verified. The router remains required for administrative access.
+The previous cluster was torn down; the shared foundation and router remain.
+An operator previously bootstrapped etcd and installed Cilium over the private
+route, and verified all three nodes, DNS, Services and cross-node traffic.
+New clusters are configured for Flannel and have not yet been verified.
+The router remains required for administrative access.
 
 The node NSG allows traffic among explicitly listed node IPs and TCP 6443 and
 50000 from the router IP, then denies other inbound traffic. First-boot Talos
@@ -56,9 +57,9 @@ appear as the router, so restrictive Tailscale grants are essential.
    A separately gated protected resource can perform one-time etcd bootstrap.
    The workflow has no private API access; an opt-in
    [Azure-side bootstrap path](azure-bootstrap-design.md) is implemented but
-   has not been verified on a fresh cluster. The separate
-   [Cilium platform stack](cilium.md) was applied from a private operator but
-   is not wired into the workflow. See the
+   was verified for etcd on an isolated fresh cluster. The
+   [legacy Cilium platform stack](cilium.md) is not compatible with the
+   current Flannel configuration. See the
    [first-boot design and threat model](talos-bootstrap.md).
 3. **Router:** Tailscale [documents](https://tailscale.com/docs/features/workload-identity-federation)
    Azure managed-identity discovery on clients >=1.106.0. Tenant audience app,
@@ -78,11 +79,9 @@ appear as the router, so restrictive Tailscale grants are essential.
    requires encrypt/decrypt access. Only marked secret values are encrypted;
    state as a whole remains sensitive. CI credential chain and network access
    require real-environment testing.
-6. **Networking/CNI:** [Cilium guidance](https://docs.cilium.io/en/stable/installation/k8s-install-talos-linux/)
-   requires no default CNI, disabled kube-proxy, host cgroup and capability
-   adjustments, KubePrism endpoint and `bpf.hostLegacyRouting=true` when
-   Talos host DNS forwarding is used. Disable Hubble explicitly. Test Azure
-   MTU, DNS, inter-node pod traffic and SNAT exhaustion. The requested
+6. **Networking/CNI:** Talos supplies Flannel and kube-proxy. NetworkPolicy
+   enforcement is enabled and policy metrics bind to loopback. Test Azure
+   MTU, DNS, inter-node pod traffic, policy enforcement and SNAT exhaustion. The
    topology's single control plane is not highly available.
 7. **Budget:** the bootstrap project defines a subscription-wide budget.
    Verify deployment and notification settings in each environment; alerts
@@ -102,8 +101,8 @@ appear as the router, so restrictive Tailscale grants are essential.
    enrollment, route authorization, UDP/relay and removal.
 5. After explicit approval, validate first-boot custom-data exposure,
    persistent secret handling and node boot. Verify the separately gated
-   one-time etcd bootstrap, Cilium, health and upgrade gates.
-6. Install pinned Cilium and Tailscale Operator, scope RBAC/grants and test
+   one-time etcd bootstrap, Flannel, health and upgrade gates.
+6. Install the Tailscale Operator, scope RBAC/grants and test
    private access, DNS, services and unauthorized users. Remove the router.
 7. Implement protected OIDC deployments, trusted previews, stack isolation,
    operational recovery workflows and applications. Add end-to-end tests;

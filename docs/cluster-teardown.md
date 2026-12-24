@@ -2,13 +2,13 @@
 
 The manually dispatched **Cluster-only teardown** workflow removes the current
 `dev` cluster's VMs, OS disks, image, bootstrap record and PKI, then removes
-the Cilium platform stack from Pulumi state without connecting to Kubernetes.
+any legacy Cilium platform stack from Pulumi state without connecting to Kubernetes.
 **Etcd and all data on the node disks are destroyed.** Verify backups first.
 
 The router, its identity, shared network, node NICs, resource group, load
 balancer, public IP, state storage and keys remain and may incur charges.
 Encrypted historical state versions and backups can still contain old
-credentials. The next cluster receives new PKI and needs Cilium reinstalled.
+credentials. The next cluster receives new PKI and uses Flannel.
 
 ## Prerequisites
 
@@ -38,25 +38,34 @@ do not consult the marker.
 
 ## Recreate
 
-Re-creation is not a restore. Provision and verify the
-[Azure-side bootstrap prerequisites](azure-bootstrap-design.md), update the
-protected Talos configuration to enable nodes and bootstrap with
-`lab:bootstrapMode: azure`, and verify the old cluster and platform state are
-gone. The current provider-bootstrap configuration cannot bootstrap a new
-private cluster from the GitHub runner. Retain the old Azure bootstrap markers:
-they are keyed to the old CA.
+**The proposed creation path is not ready to use:** it has not been verified
+end to end.
 
-Once ready, a trusted operator can remove the deployment suspension:
+Re-creation is not a restore. Complete the one-time
+[Azure-side bootstrap setup](azure-bootstrap-design.md), including the
+protected environment configuration and scoped role assignments, before
+running **Deploy foundation**. Preserve its subnet, identity, storage and
+bootstrap markers between cycles. Markers are keyed to each cluster's CA.
 
-```sh
-az storage blob delete --auth-mode login \
-  --account-name "$AZURE_STORAGE_ACCOUNT" --container-name talos \
-  --name lifecycle/dev/cluster-teardown-suspended
-```
+On `main`, manually run **Deploy foundation** and approve `lab`. When the
+cluster is suspended, a manual run first verifies the previous Talos state,
+node VMs and disks, and platform stack are gone, then creates
+fresh PKI and nodes and bootstraps etcd from within Azure. Talos installs
+Flannel and kube-proxy from its machine configuration.
+It reads the shared infrastructure outputs without updating the router or
+shared stacks. The suspension is removed only after the deployment succeeds
+and only if its version has not changed. This does not verify cluster health;
+verify nodes, DNS, Service routing and cross-node pod connectivity separately.
+No repository edits
+are needed for subsequent teardown/create cycles.
 
-Normal deployment can then create fresh PKI and nodes; reinstall
-[Cilium](cilium.md) after bootstrap. A queued deployment may begin immediately
-after removing the marker. Restrict and audit access to it.
+If creation fails, keep the suspension marker and inspect the deployment,
+Pulumi state, Azure resources and bootstrap markers with a trusted operator
+before retrying. Bootstrap can have an uncertain outcome, and a partially
+created cluster may require deliberate recovery. Do not remove markers or
+rerun bootstrap as a shortcut. Local Pulumi and Azure operations do not
+consult the suspension marker. A push-triggered deployment remains blocked
+while suspended; a manually dispatched deployment attempts recreation.
 
 Azure-side bootstrap without NAT remains experimental. The complete
 teardown/recreation sequence has **not** been tested against a disposable

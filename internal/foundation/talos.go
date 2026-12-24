@@ -270,16 +270,16 @@ podSubnets:
   - %s
 serviceSubnets:
   - %s
----
-apiVersion: v1alpha1
-kind: KubeFlannelCNIConfig
-$patch: delete
 `, lab.PodCIDR, lab.ServiceCIDR)
 	if machineType == "controlplane" {
 		patch += `---
 apiVersion: v1alpha1
-kind: KubeProxyConfig
-enabled: false
+kind: KubeFlannelCNIConfig
+kubeNetworkPoliciesEnabled: true
+kubeNetworkPoliciesArgs:
+  - --hostname-override=$(MY_NODE_NAME)
+  - --v=2
+  - --metrics-bind-address=127.0.0.1:9080
 `
 	}
 	return patch

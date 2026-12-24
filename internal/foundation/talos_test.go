@@ -96,14 +96,19 @@ func TestTalosFirstBootVMs(t *testing.T) {
 		machineType := call.Args["machineType"].StringValue()
 		machineTypes[machineType]++
 		patches := call.Args["configPatches"].ArrayValue()
-		if len(patches) != 1 || !strings.Contains(patches[0].StringValue(), "kind: KubeFlannelCNIConfig\n$patch: delete") ||
+		if len(patches) != 1 || strings.Contains(patches[0].StringValue(), "$patch: delete") ||
 			!strings.Contains(patches[0].StringValue(), a.Lab.PodCIDR) ||
 			!strings.Contains(patches[0].StringValue(), a.Lab.ServiceCIDR) {
-			t.Fatal("each node must receive the CNI-disabled patch and configured cluster networks")
+			t.Fatal("each node must retain the default CNI and use configured cluster networks")
 		}
-		hasProxyPatch := strings.Contains(patches[0].StringValue(), "kind: KubeProxyConfig\nenabled: false")
-		if hasProxyPatch != (machineType == "controlplane") {
-			t.Fatal("only the control-plane config must disable kube-proxy")
+		patch := patches[0].StringValue()
+		if strings.Contains(patch, "kind: KubeProxyConfig") {
+			t.Fatal("the default kube-proxy must not be disabled")
+		}
+		hasPolicy := strings.Contains(patch, "kubeNetworkPoliciesEnabled: true") &&
+			strings.Contains(patch, "--metrics-bind-address=127.0.0.1:9080")
+		if hasPolicy != (machineType == "controlplane") {
+			t.Fatal("the control plane must enable Flannel policies with loopback-only metrics")
 		}
 	}
 	if machineTypes["controlplane"] != 1 || machineTypes["worker"] != 2 {

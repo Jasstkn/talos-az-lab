@@ -236,6 +236,14 @@ func Pulumi(ctx context.Context, dir string, args ...string) (string, error) {
 }
 
 func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRouter RouterCheck, imageStagers ...TalosImageStager) error {
+	return deploy(ctx, root, s, run, checkRouter, false, imageStagers...)
+}
+
+func DeployCluster(ctx context.Context, root string, s Settings, run Runner, imageStagers ...TalosImageStager) error {
+	return deploy(ctx, root, s, run, nil, true, imageStagers...)
+}
+
+func deploy(ctx context.Context, root string, s Settings, run Runner, checkRouter RouterCheck, clusterOnly bool, imageStagers ...TalosImageStager) error {
 	if err := s.Validate(); err != nil {
 		return err
 	}
@@ -247,7 +255,7 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 	if err := yaml.Unmarshal([]byte(s.ManagementConfig), &management); err != nil {
 		return fmt.Errorf("decode management configuration: %w", err)
 	}
-	routerEnabled := fmt.Sprint(management.Config["lab:enableManagementRouter"]) == "true"
+	routerEnabled := !clusterOnly && fmt.Sprint(management.Config["lab:enableManagementRouter"]) == "true"
 	talosEnabled := s.TalosConfig != "" && func() bool {
 		var talos stackConfig
 		return yaml.Unmarshal([]byte(s.TalosConfig), &talos) == nil &&
@@ -315,7 +323,9 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 	}
 	var subnetID, backendPoolID, controlplaneNIC, worker1NIC, worker2NIC string
 	projects := []string{"bootstrap", "infrastructure", "management"}
-	if s.TalosConfig != "" {
+	if clusterOnly {
+		projects = []string{"infrastructure", "talos"}
+	} else if s.TalosConfig != "" {
 		projects = append(projects, "talos")
 	}
 	for _, project := range projects {
@@ -329,7 +339,7 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 				[]string{"config", "set", "lab:subnetID", subnetID, "--stack", "dev", "--non-interactive"},
 				[]string{"config", "set", "lab:backendPoolID", backendPoolID, "--stack", "dev", "--non-interactive"})
 		}
-		if project == "infrastructure" && s.TalosConfig != "" {
+		if project == "infrastructure" && s.TalosConfig != "" && !clusterOnly {
 			enabled := "false"
 			if talosEnabled {
 				enabled = "true"
@@ -352,9 +362,11 @@ func Deploy(ctx context.Context, root string, s Settings, run Runner, checkRoute
 				[]string{"config", "set", "lab:worker1NIC", worker1NIC, "--stack", "dev", "--non-interactive"},
 				[]string{"config", "set", "lab:worker2NIC", worker2NIC, "--stack", "dev", "--non-interactive"})
 		}
-		commands = append(commands,
-			[]string{"preview", "--stack", "dev", "--non-interactive", "--suppress-outputs"},
-			[]string{"up", "--stack", "dev", "--non-interactive", "--suppress-outputs", "--yes"})
+		if !clusterOnly || project == "talos" {
+			commands = append(commands,
+				[]string{"preview", "--stack", "dev", "--non-interactive", "--suppress-outputs"},
+				[]string{"up", "--stack", "dev", "--non-interactive", "--suppress-outputs", "--yes"})
+		}
 		for _, args := range commands {
 			if _, err := run(ctx, dir, args...); err != nil {
 				return fmt.Errorf("%s %s failed: %w", project, args[0], err)

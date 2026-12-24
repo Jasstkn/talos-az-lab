@@ -1,21 +1,19 @@
 # talos-az-lab
 
 Private Talos Kubernetes lab on Azure, using Pulumi and Go. The intended
-cluster has one control plane, two workers, Cilium and private Tailscale
+cluster has one control plane, two workers, Flannel and private Tailscale
 access; Azure Load Balancer provides outbound-only SNAT.
 
-**Status: working reference cluster.** As of 2026-12-23, three Talos nodes
-are Ready with Cilium; cross-node traffic, DNS and Services were verified.
-Private access currently uses the [temporary Tailscale router](docs/cluster-access.md)
-and an admin kubeconfig. The Tailscale Operator and scoped grants are not yet
+**Status: cluster torn down; Flannel recreation is not yet verified.** A
+previous Cilium cluster was verified on 2026-12-23 and subsequently deleted.
+The [temporary Tailscale router](docs/cluster-access.md) remains. The Tailscale Operator and scoped grants are not yet
 implemented or verified. Talos machine configuration is delivered as
 Azure custom data on first boot; privileged Azure readers can access it. Etcd
 bootstrap is separately gated. The [Azure-side automation](docs/azure-bootstrap-design.md)
 was verified on an isolated fresh cluster without a NAT gateway. It still
 requires access to Azure management, and Microsoft's documented ACI outbound
 configuration requires NAT; this no-NAT path is experimental. The GitHub
-runner has no private cluster network access. The reference cluster retains
-its existing bootstrap resource.
+runner has no private cluster network access.
 The [implementation plan and blockers](docs/architecture.md) and expected
 costs must be reviewed before any Azure deployment.
 
@@ -45,7 +43,7 @@ production-ready configuration.
 Other documentation: [security](docs/security.md), [recovery](docs/recovery.md),
 [architecture](docs/architecture.md) and the
 [Talos first-boot design and limitations](docs/talos-bootstrap.md). See
-[Cilium platform](docs/cilium.md) for its prerequisites and limitations. The
+[legacy Cilium platform](docs/cilium.md) for its prerequisites and limitations. The
 manual [cluster-only teardown](docs/cluster-teardown.md) preserves the router
 and shared infrastructure; a fresh cluster requires Azure-side bootstrap
-prerequisites and a new Cilium installation.
+prerequisites. Talos installs Flannel and kube-proxy at bootstrap.

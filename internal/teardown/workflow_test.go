@@ -53,4 +53,8 @@ func TestWorkflowIsManualProtectedAndSerializedWithDeployment(t *testing.T) {
 		deploy.Jobs["deploy"].Environment != "lab" {
 		t.Fatal("cluster teardown must use the protected environment and main branch")
 	}
+	if _, ok := deploy.On["workflow_dispatch"]; !ok || deploy.Concurrency.CancelInProgress ||
+		deploy.Jobs["deploy"].If != "github.ref == 'refs/heads/main'" {
+		t.Fatal("manual deployment must be protected and serialized with teardown")
+	}
 }

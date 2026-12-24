@@ -131,6 +131,83 @@ func TestInventoryRequiresExplicitUnprotectionAndExactScope(t *testing.T) {
 	}
 }
 
+func TestInventoryAcceptsOnlyScopedAzureBootstrapDeployments(t *testing.T) {
+	var state map[string]any
+	if err := json.Unmarshal(checkpointFixture(true, true), &state); err != nil {
+		t.Fatal(err)
+	}
+	deployment := state["deployment"].(map[string]any)
+	resources := deployment["resources"].([]any)
+	provider := urnPrefix + "pulumi:providers:azure-native::default_3_32_2::id"
+	deploymentID := "/subscriptions/" + subscription + "/resourceGroups/" + group + "/providers/Microsoft.Resources/deployments/"
+	for _, item := range resources {
+		resource := item.(map[string]any)
+		if resource["urn"] == bootstrapURN {
+			resource["urn"], resource["type"], resource["id"], resource["provider"] =
+				azureBootstrapURN, "azure-native:resources:Deployment", deploymentID+"talos-etcd-bootstrap", provider
+		}
+	}
+	deployment["resources"] = resources
+	raw, err := json.Marshal(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	targets, vms, err := inventory(raw, subscription, tenant, group, true)
+	if err != nil || len(vms) != 3 || !contains(targets, azureBootstrapURN) {
+		t.Fatalf("valid Azure bootstrap inventory rejected: %v", err)
+	}
+	if _, _, err := inventory(raw, subscription, tenant, group, false); err == nil {
+		t.Fatal("protected Azure bootstrap must block deletion")
+	}
+	unsafe := strings.Replace(string(raw), deploymentID+"talos-etcd-bootstrap", deploymentID+"other", 1)
+	if _, _, err := inventory([]byte(unsafe), subscription, tenant, group, true); err == nil {
+		t.Fatal("an unexpected Azure deployment must be rejected")
+	}
+}
+
+func TestVerifyReadyForCreate(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		checkpoint  []byte
+		vms, disks  string
+		platform    string
+		wantFailure bool
+	}{
+		{"complete teardown", checkpointWithPKI(false, false, false, false), `[]`, `[]`, `[]`, false},
+		{"old PKI", checkpointWithPKI(false, false, true, true), `[]`, `[]`, `[]`, true},
+		{"old resources", checkpointWithPKI(false, true, false, false), `[]`, `[]`, `[]`, true},
+		{"orphan VM", checkpointWithPKI(false, false, false, false), `["worker-01"]`, `[]`, `[]`, true},
+		{"orphan disk", checkpointWithPKI(false, false, false, false), `[]`, `["worker-01_disk1_orphan"]`, `[]`, true},
+		{"old platform", checkpointWithPKI(false, false, false, false), `[]`, `[]`, `[{"name":"dev"}]`, true},
+		{"invalid VM list", checkpointWithPKI(false, false, false, false), `null`, `[]`, `[]`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			run := func(_ context.Context, _ string, args ...string) ([]byte, error) {
+				if len(args) > 1 && args[0] == "stack" && args[1] == "export" {
+					return tc.checkpoint, nil
+				}
+				if len(args) > 1 && args[0] == "stack" && args[1] == "ls" {
+					return []byte(tc.platform), nil
+				}
+				return nil, nil
+			}
+			az := func(_ context.Context, args ...string) ([]byte, error) {
+				if args[0] == "vm" {
+					return []byte(tc.vms), nil
+				}
+				if args[0] == "disk" {
+					return []byte(tc.disks), nil
+				}
+				return nil, errors.New("unexpected Azure command")
+			}
+			err := VerifyReadyForCreate(context.Background(), t.TempDir(), settings(t), run, az)
+			if (err != nil) != tc.wantFailure {
+				t.Fatalf("unexpected preflight result: %v", err)
+			}
+		})
+	}
+}
+
 func previewFixture(targets []string) []byte {
 	var steps []map[string]string
 	steps = append(steps, map[string]string{"op": "same", "urn": urnPrefix + "pulumi:pulumi:Stack::talos-az-lab-talos-dev"})
