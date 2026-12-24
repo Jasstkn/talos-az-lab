@@ -11,11 +11,11 @@ import (
 )
 
 type Deployment func(context.Context, string, deploy.Settings) error
-type PlatformCheck func(context.Context, string) (bool, error)
+type Preflight func(context.Context, string, deploy.Settings) error
 
-func Run(ctx context.Context, root, account string, settings deploy.Settings, run Deployment, platform PlatformCheck, az lifecycle.AzureCommand) error {
-	if run == nil || platform == nil || az == nil {
-		return errors.New("deployment, platform and Azure clients are required")
+func Run(ctx context.Context, root, account string, settings deploy.Settings, run Deployment, preflight Preflight, az lifecycle.AzureCommand) error {
+	if run == nil || preflight == nil || az == nil {
+		return errors.New("deployment, preflight and Azure clients are required")
 	}
 	if err := settings.Validate(); err != nil {
 		return err
@@ -33,12 +33,8 @@ func Run(ctx context.Context, root, account string, settings deploy.Settings, ru
 	if err != nil {
 		return err
 	}
-	exists, err := platform(ctx, root)
-	if err != nil {
-		return fmt.Errorf("inspect platform state: %w", err)
-	}
-	if exists {
-		return errors.New("old platform state still exists; inspect the previous teardown")
+	if err := preflight(ctx, root, settings); err != nil {
+		return fmt.Errorf("verify cluster teardown before creation: %w", err)
 	}
 	if err := run(ctx, root, settings); err != nil {
 		return fmt.Errorf("cluster creation failed; deployment remains suspended: %w", err)

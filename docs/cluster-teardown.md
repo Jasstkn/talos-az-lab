@@ -44,11 +44,12 @@ end to end.
 Re-creation is not a restore. Complete the one-time
 [Azure-side bootstrap setup](azure-bootstrap-design.md), including the
 protected environment configuration and scoped role assignments, before
-using **Cluster creation**. Preserve its subnet, identity, storage and
+running **Deploy foundation**. Preserve its subnet, identity, storage and
 bootstrap markers between cycles. Markers are keyed to each cluster's CA.
 
-On `main`, manually run **Cluster creation** and approve `lab`. It verifies
-that deployment is suspended and no old platform stack remains, then creates
+On `main`, manually run **Deploy foundation** and approve `lab`. When the
+cluster is suspended, a manual run first verifies the previous Talos state,
+node VMs and disks, and platform stack are gone, then creates
 fresh PKI and nodes and bootstraps etcd from within Azure. Talos installs
 Flannel and kube-proxy from its machine configuration.
 It reads the shared infrastructure outputs without updating the router or
@@ -63,7 +64,8 @@ Pulumi state, Azure resources and bootstrap markers with a trusted operator
 before retrying. Bootstrap can have an uncertain outcome, and a partially
 created cluster may require deliberate recovery. Do not remove markers or
 rerun bootstrap as a shortcut. Local Pulumi and Azure operations do not
-consult the suspension marker.
+consult the suspension marker. A push-triggered deployment remains blocked
+while suspended; a manually dispatched deployment attempts recreation.
 
 Azure-side bootstrap without NAT remains experimental. The complete
 teardown/recreation sequence has **not** been tested against a disposable

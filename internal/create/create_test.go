@@ -115,7 +115,7 @@ func TestCreateLeavesSuspensionUntilSuccessfulDeployment(t *testing.T) {
 				return nil
 			}
 			err := Run(context.Background(), t.TempDir(), "storage123", settings(t), run,
-				func(context.Context, string) (bool, error) { return false, nil }, az)
+				func(context.Context, string, deploy.Settings) error { return nil }, az)
 			if fail && (err == nil || removed) || !fail && (err != nil || !removed) {
 				t.Fatalf("unexpected result: removed=%v err=%v", removed, err)
 			}
@@ -128,16 +128,16 @@ func TestCreateRejectsMissingAzureBootstrap(t *testing.T) {
 	s.TalosConfig = strings.Replace(s.TalosConfig, "lab:bootstrapMode: azure", "lab:bootstrapMode: provider", 1)
 	err := Run(context.Background(), t.TempDir(), "storage123", s,
 		func(context.Context, string, deploy.Settings) error { t.Fatal("unexpected deployment"); return nil },
-		func(context.Context, string) (bool, error) { t.Fatal("unexpected platform check"); return false, nil },
+		func(context.Context, string, deploy.Settings) error { t.Fatal("unexpected preflight"); return nil },
 		func(context.Context, ...string) ([]byte, error) { t.Fatal("unexpected Azure call"); return nil, nil })
 	if err == nil {
 		t.Fatal("provider bootstrap must not be used by the hosted runner")
 	}
 }
 
-func TestCreateRejectsLeftoverPlatformState(t *testing.T) {
+func TestCreateRejectsFailedPreflight(t *testing.T) {
 	run := func(context.Context, string, deploy.Settings) error {
-		t.Fatal("deployment must not run with stale platform state")
+		t.Fatal("deployment must not run when preflight fails")
 		return nil
 	}
 	az := func(_ context.Context, args ...string) ([]byte, error) {
@@ -151,8 +151,8 @@ func TestCreateRejectsLeftoverPlatformState(t *testing.T) {
 		return nil, nil
 	}
 	err := Run(context.Background(), t.TempDir(), "storage123", settings(t), run,
-		func(context.Context, string) (bool, error) { return true, nil }, az)
+		func(context.Context, string, deploy.Settings) error { return errors.New("old cluster remains") }, az)
 	if err == nil {
-		t.Fatal("stale platform state must prevent cluster creation")
+		t.Fatal("failed preflight must prevent cluster creation")
 	}
 }

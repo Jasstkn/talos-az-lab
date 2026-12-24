@@ -92,8 +92,8 @@ The binary is public, not a credential; protect write access because corruption
 can block bootstrap. `lab:enableBootstrapEgress` must be unset or false. Update the protected
 `lab` environment's `LAB_CONFIG_JSON` and `PULUMI_TALOS_CONFIG` secrets with
 the subnet and resulting Azure bootstrap settings; do not commit them. After
-setup, use the manual **Cluster creation** workflow while suspended; it does
-not provision or update these shared prerequisites.
+setup, run **Deploy foundation** manually while suspended; its recreation
+path does not provision or update these shared prerequisites.
 Review the protected workflow preview before approving deployment.
 The deployment orchestrator checks the Talos stack **before any updates** and
 refuses Azure mode if it finds an existing provider bootstrap resource or

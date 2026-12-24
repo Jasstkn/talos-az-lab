@@ -473,6 +473,46 @@ func PlatformExists(ctx context.Context, dir string, run Runner) (bool, error) {
 	return found, nil
 }
 
+func VerifyReadyForCreate(ctx context.Context, root string, s deploy.Settings, run Runner, az lifecycle.AzureCommand) error {
+	if run == nil || az == nil {
+		return errors.New("Pulumi and Azure clients are required")
+	}
+	lab, err := config.Decode(strings.NewReader(s.LabConfig))
+	if err != nil {
+		return fmt.Errorf("decode lab configuration: %w", err)
+	}
+	dir := filepath.Join(root, "infra", "talos")
+	if err := selectTalos(ctx, dir, run); err != nil {
+		return err
+	}
+	raw, err := run(ctx, dir, "stack", "export", "--stack", "dev", "--non-interactive")
+	if err != nil {
+		return fmt.Errorf("inspect Talos checkpoint: %w", err)
+	}
+	targets, _, err := inventoryWithSecrets(raw, s.SubscriptionID, s.TenantID, lab.Name, false, "absent")
+	if err != nil {
+		return err
+	}
+	if len(targets) != 0 {
+		return errors.New("Talos resources remain from the previous cluster")
+	}
+	gone, err := nodesAbsent(ctx, az, lab.Name)
+	if err != nil {
+		return err
+	}
+	if !gone {
+		return errors.New("previous node VMs or disks still exist")
+	}
+	exists, err := PlatformExists(ctx, filepath.Join(root, "infra", "platform"), run)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return errors.New("old platform state still exists")
+	}
+	return nil
+}
+
 func platformCheckpoint(ctx context.Context, dir string, run Runner) ([]byte, bool, error) {
 	found, err := PlatformExists(ctx, dir, run)
 	if err != nil {
