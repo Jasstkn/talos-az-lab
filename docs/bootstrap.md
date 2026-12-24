@@ -101,8 +101,33 @@ CLI session rather than the hosted runner's unrelated managed identity.
 
 ## Protected GitHub foundation deployment
 
+### Migrating an existing environment
+
+GitHub environments cannot be renamed in place. Before switching either
+workflow to `lab`, finish any active deployment or teardown and:
+
+1. Create `lab` with the same required reviewers and `main`-only branch
+   policy as `bootstrap`. Copy the environment variables and restore the
+   environment secrets from trusted backups. GitHub does not expose existing
+   secret values for copying. Do not remove the old environment yet.
+2. On a trusted operator machine, select the existing bootstrap stack and set
+   `lab:githubEnvironment` to `lab` in its untracked configuration. Update
+   the `lab` environment's `PULUMI_BOOTSTRAP_CONFIG` secret from this reviewed
+   configuration. Keep the bootstrap passphrase and all other secrets out of
+   logs and Git.
+3. Using the operator's Azure credentials, preview the bootstrap stack change
+   and confirm that it changes only the GitHub federated credential's subject
+   from `environment:bootstrap` to `environment:lab`. Apply only the reviewed
+   change. If the preview proposes replacement of a protected resource or
+   other changes, stop and investigate.
+4. Merge the workflow change and verify an approved `lab` run can authenticate
+   and access its state. Until the workflows are switched, the existing
+   `bootstrap` workflows cannot authenticate after the subject is changed.
+   Keep the old environment for rollback until the new one is verified;
+   reverting also requires restoring the old federation subject.
+
 `.github/workflows/deploy.yaml` runs on pushes to `main` or manual dispatch,
-after approval of the `bootstrap` environment. It previews and updates the
+after approval of the `lab` environment. It previews and updates the
 bootstrap, infrastructure and management stacks in that order, followed by
 the optional Talos stack when configured. It does not install the platform or
 give the runner a private cluster route. The optional
@@ -110,10 +135,10 @@ give the runner a private cluster route. The optional
 a fresh cluster. GitHub OIDC and the foundation and node deployments have
 been verified on a hosted runner.
 
-An administrator must first create and protect the `bootstrap` environment and
+An administrator must first create and protect the `lab` environment and
 configure the repository's main-branch protections. Bootstrap the deployment
 identity once with an exact OIDC subject
-`repo:<owner>@<owner-id>/<repository>@<repository-id>:environment:bootstrap`,
+`repo:<owner>@<owner-id>/<repository>@<repository-id>:environment:lab`,
 issuer
 `https://token.actions.githubusercontent.com` and audience
 `api://AzureADTokenExchange`. This requires GitHub's immutable subject format;

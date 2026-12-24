@@ -14,5 +14,5 @@ config:
   # lab:githubRepository: owner/repository
   # lab:githubOwnerID: "123456"
   # lab:githubRepositoryID: "789012"
-  # lab:githubEnvironment: bootstrap
+  # lab:githubEnvironment: lab
   lab:approvedToProvision: false

@@ -35,7 +35,7 @@ config:
   lab:githubRepository: owner/repo
   lab:githubOwnerID: "123"
   lab:githubRepositoryID: "456"
-  lab:githubEnvironment: bootstrap
+  lab:githubEnvironment: lab
   lab:githubIdentityName: github
   lab:budgetEmail:
     secure: ciphertext
@@ -99,6 +99,14 @@ func TestDeployRejectsMismatchedScopesBeforeRunning(t *testing.T) {
 		t.Fatal("mismatched federation scope must fail before invoking Pulumi")
 	}
 
+}
+
+func TestDeployRejectsPreviousEnvironment(t *testing.T) {
+	s := fixture(t)
+	s.BootstrapConfig = strings.Replace(s.BootstrapConfig, "lab:githubEnvironment: lab", "lab:githubEnvironment: bootstrap", 1)
+	if err := s.Validate(); err == nil {
+		t.Fatal("deployment must reject the old GitHub environment")
+	}
 }
 
 func TestNormalDeployRejectsClusterSecretDeletion(t *testing.T) {

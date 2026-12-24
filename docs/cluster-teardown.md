@@ -14,7 +14,7 @@ credentials. The next cluster receives new PKI and needs Cilium reinstalled.
 
 - Coordinate local Pulumi and Azure operations: GitHub serializes this
   workflow with normal deployment, but cannot lock out other operators.
-- Review the protected `bootstrap` environment's reviewers. The deployment
+- Review the protected `lab` environment's reviewers. The deployment
   identity needs the existing Talos permissions, VM/image read and delete
   permissions, **Storage Blob Data Contributor** on the `platform` state
   container, and **Key Vault Crypto User** on the `platform` key. An Azure
