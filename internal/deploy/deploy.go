@@ -84,7 +84,7 @@ func (s Settings) Validate() error {
 				stack.Config["lab:githubRepository"] != s.Repository ||
 				stack.Config["lab:githubOwnerID"] != s.RepositoryOwnerID ||
 				stack.Config["lab:githubRepositoryID"] != s.RepositoryID ||
-				stack.Config["lab:githubEnvironment"] != "bootstrap" {
+				stack.Config["lab:githubEnvironment"] != "lab" {
 				return errors.New("bootstrap stack secrets or GitHub federation scope are invalid")
 			}
 			continue

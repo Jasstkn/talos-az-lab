@@ -202,7 +202,7 @@ config:
   lab:githubRepository: owner/repo
   lab:githubOwnerID: "123"
   lab:githubRepositoryID: "456"
-  lab:githubEnvironment: bootstrap
+  lab:githubEnvironment: lab
   lab:githubIdentityName: github
   lab:budgetEmail: {secure: ciphertext}
 `,

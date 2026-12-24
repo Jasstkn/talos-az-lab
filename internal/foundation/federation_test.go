@@ -12,7 +12,7 @@ func TestGitHubIdentityUsesExactEnvironmentSubject(t *testing.T) {
 		VaultName: "example-vault", TenantID: "00000000-0000-0000-0000-000000000000",
 		SubscriptionID: "11111111-1111-1111-1111-111111111111", BudgetStartDate: "2026-12-01",
 		BudgetEUR: 130, BudgetEmail: pulumi.String("budget@example.invalid"),
-		GitHubIdentityName: "example-github", GitHubRepository: "owner/repo", GitHubEnvironment: "bootstrap",
+		GitHubIdentityName: "example-github", GitHubRepository: "owner/repo", GitHubEnvironment: "lab",
 		GitHubOwnerID: "123", GitHubRepositoryID: "456",
 	}
 	m := &mocks{}
@@ -26,7 +26,7 @@ func TestGitHubIdentityUsesExactEnvironmentSubject(t *testing.T) {
 	}
 	c := credentials[0]
 	if c.Inputs["issuer"].StringValue() != "https://token.actions.githubusercontent.com" ||
-		c.Inputs["subject"].StringValue() != "repo:owner@123/repo@456:environment:bootstrap" ||
+		c.Inputs["subject"].StringValue() != "repo:owner@123/repo@456:environment:lab" ||
 		len(c.Inputs["audiences"].ArrayValue()) != 1 ||
 		c.Inputs["audiences"].ArrayValue()[0].StringValue() != "api://AzureADTokenExchange" ||
 		c.RegisterRPC == nil || !c.RegisterRPC.GetProtect() {

@@ -18,7 +18,7 @@ concurrency:
 jobs:
   teardown:
     if: github.ref == 'refs/heads/main'
-    environment: bootstrap
+    environment: lab
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
