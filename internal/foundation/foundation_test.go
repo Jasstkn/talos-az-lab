@@ -29,6 +29,7 @@ func (m *mocks) NewResource(args pulumi.MockResourceArgs) (string, resource.Prop
 	}
 	if args.TypeToken == "azure-native:managedidentity:UserAssignedIdentity" {
 		out["clientId"] = resource.NewStringProperty("11111111-1111-1111-1111-111111111111")
+		out["principalId"] = resource.NewStringProperty("22222222-2222-2222-2222-222222222222")
 	}
 	if args.TypeToken == "talos:index/machineSecrets:MachineSecrets" {
 		out["machineSecrets"] = resource.NewObjectProperty(resource.PropertyMap{})

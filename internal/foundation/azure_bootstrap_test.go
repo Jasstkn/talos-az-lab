@@ -175,6 +175,28 @@ func TestAzureBootstrapInfrastructureIsScopedAndProtected(t *testing.T) {
 			t.Fatal("only the deployment script file account may allow shared keys")
 		}
 	}
+	roles := m.byType("azure-native:authorization:RoleAssignment")
+	if len(roles) != 2 {
+		t.Fatal("bootstrap identity must have exactly two scoped storage role assignments")
+	}
+	expectedRoles := map[string]struct{ scope, role string }{
+		"bootstrap-script-file-access": {
+			"/subscriptions/test/resourceGroups/test/bootstrap-s", bootstrapFileRole,
+		},
+		"bootstrap-marker-access": {
+			"/subscriptions/test/resourceGroups/test/bootstrap-markers", bootstrapBlobRole,
+		},
+	}
+	for _, assignment := range roles {
+		want, ok := expectedRoles[assignment.Name]
+		if !ok || assignment.RegisterRPC == nil || !assignment.RegisterRPC.GetProtect() ||
+			assignment.Inputs["scope"].StringValue() != want.scope ||
+			assignment.Inputs["roleDefinitionId"].StringValue() != "/subscriptions/sub/providers/Microsoft.Authorization/roleDefinitions/"+want.role ||
+			assignment.Inputs["principalId"].StringValue() != "22222222-2222-2222-2222-222222222222" ||
+			assignment.Inputs["principalType"].StringValue() != "ServicePrincipal" {
+			t.Fatalf("unexpected bootstrap role assignment %s", assignment.Name)
+		}
+	}
 }
 
 func TestAzureBootstrapEgressIsOptional(t *testing.T) {

@@ -3,15 +3,39 @@ package foundation
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"strings"
 
 	"github.com/Jasstkn/talos-az-lab/internal/config"
+	"github.com/google/uuid"
+	"github.com/pulumi/pulumi-azure-native-sdk/authorization/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/managedidentity/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/network/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/resources/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/storage/v3"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
+
+const (
+	bootstrapFileRole = "69566ab7-960f-475b-8e7c-b3118f30c6bd"
+	bootstrapBlobRole = "ba92f5b4-2d11-453d-a403-e96b0029c9fe"
+)
+
+func bootstrapRole(ctx *pulumi.Context, name, subscriptionID, role string, scope, principal pulumi.StringOutput) error {
+	roleName := pulumi.All(scope, principal).ApplyT(func(values []any) (string, error) {
+		scope, principal := values[0].(string), values[1].(string)
+		if scope == "" || principal == "" {
+			return "", errors.New("bootstrap role requires a scope and identity")
+		}
+		return uuid.NewSHA1(uuid.NameSpaceURL, []byte(strings.ToLower(scope+"/"+principal+"/"+role))).String(), nil
+	}).(pulumi.StringOutput)
+	_, err := authorization.NewRoleAssignment(ctx, name, &authorization.RoleAssignmentArgs{
+		Scope: scope, PrincipalId: principal, PrincipalType: pulumi.StringPtr("ServicePrincipal"),
+		RoleAssignmentName: roleName.ToStringPtrOutput(),
+		RoleDefinitionId:   pulumi.String("/subscriptions/" + subscriptionID + "/providers/Microsoft.Authorization/roleDefinitions/" + role),
+	}, pulumi.Protect(true))
+	return err
+}
 
 func BootstrapStorageName(kind, subscriptionID, resourceGroup string) string {
 	sum := sha256.Sum256([]byte("talos-bootstrap/" + kind + "/" +
@@ -131,11 +155,19 @@ func createBootstrapInfrastructure(ctx *pulumi.Context, c config.Lab, subscripti
 	if err != nil {
 		return nil, err
 	}
-	_, err = storage.NewBlobContainer(ctx, "bootstrap-markers", &storage.BlobContainerArgs{
+	markerContainer, err := storage.NewBlobContainer(ctx, "bootstrap-markers", &storage.BlobContainerArgs{
 		AccountName: markerAccount.Name, ResourceGroupName: rg.Name,
 		ContainerName: pulumi.String("bootstrap-markers"), PublicAccess: storage.PublicAccessNone,
 	}, pulumi.Protect(true), pulumi.DependsOn([]pulumi.Resource{recovery}))
 	if err != nil {
+		return nil, err
+	}
+	if err := bootstrapRole(ctx, "bootstrap-script-file-access", subscriptionID, bootstrapFileRole,
+		scriptAccount.ID().ToStringOutput(), identity.PrincipalId); err != nil {
+		return nil, err
+	}
+	if err := bootstrapRole(ctx, "bootstrap-marker-access", subscriptionID, bootstrapBlobRole,
+		markerContainer.ID().ToStringOutput(), identity.PrincipalId); err != nil {
 		return nil, err
 	}
 	ctx.Export("bootstrapSubnetID", subnet.ID())

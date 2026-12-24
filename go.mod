@@ -3,6 +3,8 @@ module github.com/Jasstkn/talos-az-lab
 go 1.27.5
 
 require (
+	github.com/google/uuid v1.6.0
+	github.com/pulumi/pulumi-azure-native-sdk/authorization/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/compute/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/consumption/v3 v3.32.2
 	github.com/pulumi/pulumi-azure-native-sdk/keyvault/v3 v3.32.2
@@ -54,7 +56,6 @@ require (
 	github.com/gogo/protobuf v1.3.2 // indirect
 	github.com/golang/glog v1.2.5 // indirect
 	github.com/google/go-tpm v0.9.8 // indirect
-	github.com/google/uuid v1.6.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.33.0 // indirect
 	github.com/grpc-ecosystem/grpc-opentracing v0.0.0-20180507213350-8e809c8a8645 // indirect
 	github.com/hashicorp/go-version v1.9.0 // indirect

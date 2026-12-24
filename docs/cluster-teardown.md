@@ -7,6 +7,8 @@ any legacy Cilium platform stack from Pulumi state without connecting to Kuberne
 
 The router, its identity, shared network, node NICs, resource group, load
 balancer, public IP, state storage and keys remain and may incur charges.
+Azure bootstrap subnet, identity, storage, markers and scoped role
+assignments also remain in the shared infrastructure stack.
 Encrypted historical state versions and backups can still contain old
 credentials. The next cluster receives new PKI and uses Flannel.
 
