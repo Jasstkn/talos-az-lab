@@ -341,6 +341,37 @@ func TestDeployRunsAzureBootstrapWithVerifiedInfrastructure(t *testing.T) {
 	}
 }
 
+func TestDeployClusterDoesNotUpdateSharedStacks(t *testing.T) {
+	s := azureTalosSettings(t)
+	var calls []string
+	err := DeployCluster(context.Background(), t.TempDir(), s, func(_ context.Context, dir string, args ...string) (string, error) {
+		project := filepath.Base(dir)
+		calls = append(calls, project+":"+strings.Join(args, " "))
+		if project == "talos" && len(args) > 1 && args[0] == "stack" && args[1] == "--output" {
+			return `{"project":"talos-az-lab-talos","resources":[]}`, nil
+		}
+		if project == "infrastructure" && len(args) > 1 && args[0] == "stack" && args[1] == "output" {
+			return azureInfrastructureOutputs(), nil
+		}
+		return "", nil
+	}, func(_ context.Context, account, version string, _ bool) (string, error) {
+		return "https://" + account + ".blob.core.windows.net/talos-images/" + foundation.TalosImageBlobName(version), nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, call := range calls {
+		if strings.HasPrefix(call, "bootstrap:") || strings.HasPrefix(call, "management:") ||
+			strings.HasPrefix(call, "infrastructure:up ") || strings.HasPrefix(call, "infrastructure:preview ") ||
+			strings.HasPrefix(call, "infrastructure:config ") {
+			t.Fatalf("cluster creation must not update shared stacks: %s", call)
+		}
+	}
+	if !strings.Contains(strings.Join(calls, "\n"), "talos:up --stack dev") {
+		t.Fatal("cluster creation must deploy the Talos stack")
+	}
+}
+
 func azureInfrastructureOutputs() string {
 	subnetID := "/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.Network/virtualNetworks/vnet/subnets/bootstrap"
 	identityID := "/subscriptions/sub/resourceGroups/talos-az-lab/providers/Microsoft.ManagedIdentity/userAssignedIdentities/talos-az-lab-bootstrap"

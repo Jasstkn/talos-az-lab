@@ -1,15 +1,17 @@
 # Azure-side etcd bootstrap
 
-**Status: the storage-backed path was verified on an isolated fresh Azure
-cluster without NAT.** A separate private script verified etcd membership and
+**Status: experimental, not ready for deployment.** The combined cluster
+lifecycle has not been verified.
+
+The etcd storage-backed path was verified on an isolated fresh Azure
+cluster without NAT. A separate private script verified etcd membership and
 both markers; a forced repeat of the bootstrap script succeeded as a no-op.
 A separate connectivity test verified that GitHub was blocked
 while storage and Azure management access worked. The public Talos VHD was
 copied from the reference image account after its upstream download timed out.
 This does not establish Microsoft support for no-NAT ACI egress. The current
-reference cluster is already
-bootstrapped and continues to use its protected Talos provider resource. Do
-not switch that cluster to Azure bootstrap or run bootstrap again.
+reference cluster used the protected Talos provider bootstrap. Do not switch
+an existing cluster to Azure bootstrap or run bootstrap again.
 
 The opt-in path creates an Azure Deployment Script in a dedicated
 Container Instances subnet. GitHub submits the Azure deployment but does not
@@ -57,7 +59,7 @@ can potentially reach Talos. Restrict those permissions.
    deployment scripts, ACI, storage, subnet join and identity assignment.
    The project does not create role assignments. Wait for role propagation.
 
-For a **new cluster**, deploy the infrastructure stack first with the subnet
+As a **one-time setup for a new cluster**, deploy the infrastructure stack first with the subnet
 configured and Talos bootstrap disabled. Review the preview before applying. Retrieve its
 `bootstrapSubnetID`, `bootstrapIdentityID`, `bootstrapIdentityPrincipalID`,
 `bootstrapScriptStorageAccount` and `bootstrapMarkerStorageAccount` outputs;
@@ -87,7 +89,11 @@ the public client from the official release, verifies its pinned checksum and
 uploads it to the existing public Talos image container. The script downloads
 it through the storage service endpoint and verifies the checksum again.
 The binary is public, not a credential; protect write access because corruption
-can block bootstrap. `lab:enableBootstrapEgress` must be unset or false.
+can block bootstrap. `lab:enableBootstrapEgress` must be unset or false. Update the protected
+`lab` environment's `LAB_CONFIG_JSON` and `PULUMI_TALOS_CONFIG` secrets with
+the subnet and resulting Azure bootstrap settings; do not commit them. After
+setup, use the manual **Cluster creation** workflow while suspended; it does
+not provision or update these shared prerequisites.
 Review the protected workflow preview before approving deployment.
 The deployment orchestrator checks the Talos stack **before any updates** and
 refuses Azure mode if it finds an existing provider bootstrap resource or
@@ -134,8 +140,10 @@ deployment outputs are marked secret. It writes the config only to a private
 temporary file in the container and cleans it up on normal exit. Review
 Azure administrator, container-exec, script-log, state and storage access:
 secret annotations do not protect against privileged administrators.
-Cilium installation, kubeconfig delivery and cluster health checks remain
-separate.
+Talos installs Flannel and kube-proxy from the machine configuration.
+The script does not check Kubernetes or Flannel health. The combined
+create/teardown cycle has not yet been verified end to end; see
+[cluster teardown](cluster-teardown.md).
 
 See Microsoft's guidance on
 [private deployment scripts](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deployment-script-vnet)

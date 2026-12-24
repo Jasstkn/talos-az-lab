@@ -2,8 +2,9 @@
 
 **Status: verified in the reference Azure deployment.** This optional path
 provisions Talos nodes with a generated machine configuration on their first
-boot. The separate bootstrap gate initializes etcd, but does not install
-Cilium. Review
+boot. The separate bootstrap gate initializes etcd; Talos installs Flannel
+and kube-proxy. The Flannel configuration enables NetworkPolicy enforcement
+and binds its policy metrics to loopback. Review
 the security trade-off, manual RBAC and expected VM/storage costs before
 enabling `lab:enableTalosNodes`.
 
@@ -19,8 +20,8 @@ enabling `lab:enableTalosNodes`.
    configured for anonymous blob reads, required by Azure Compute when
    creating a managed image from the VHD.
 3. The Talos provider generates separate control-plane and worker machine
-   configurations from the persistent secrets. The configuration disables
-   the default CNI and kube-proxy, and sets the lab's pod/service networks.
+   configurations from the persistent secrets. The configuration keeps
+   the default Flannel CNI and kube-proxy, and sets the lab's pod/service networks.
    Pulumi marks each configuration and the base64-encoded Azure custom data as
    secret. Azure receives that data in the VM model at creation.
 4. Nodes use their private subnet NICs, no public IP, disabled password
@@ -68,12 +69,13 @@ creates no billable Azure resources.
   `MachineBootstrap` resource and requires the Pulumi process to have a
   trusted private route to the Talos API. The GitHub runner has no such
   route. The separate [Azure-side path](azure-bootstrap-design.md) does not
-  require one, but has not yet been verified on a fresh cluster. Never enable
+  require one; etcd bootstrap was verified separately on an isolated fresh
+  cluster, but the Flannel lifecycle has not been. Never enable
   bootstrap on an existing cluster without reconciling its state. If the
   outcome or state update is uncertain, inspect the cluster and state rather
   than blindly retrying.
-  The independent Cilium platform stack was deployed from a private operator,
-  but is not integrated with the workflow. Kubeconfig delivery and Kubernetes
+  The legacy Cilium platform stack is incompatible with the current Flannel
+  configuration. Kubeconfig delivery and Kubernetes
   health checks remain separate. Do not treat successful machine configuration
   as a ready cluster.
 - Image staging, first boot and initial bootstrap succeeded in the reference
@@ -108,8 +110,8 @@ in CI artifacts. After nodes are configured and their identity and private
 access are verified, the default provider path requires a connected operator
 to set `lab:bootstrapCluster=true`, review the protected bootstrap resource and
 apply it once. Preserve that flag and protected state afterwards. For a fresh
-cluster, the alternative Azure path is described separately and remains
-unverified. Do not switch an existing cluster between paths.
+cluster, the alternative Azure path is described separately. Do not switch
+an existing cluster between paths.
 
 The image-cache endpoint is a public data endpoint for a non-sensitive
 operating-system artifact. If public blob access is unacceptable in the

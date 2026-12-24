@@ -21,11 +21,13 @@ import (
 const urnPrefix = "urn:pulumi:dev::talos-az-lab-talos::"
 const machineSecretsURN = urnPrefix + "talos:index/machineSecrets:MachineSecrets::cluster-secrets"
 const bootstrapURN = urnPrefix + "talos:index/machineBootstrap:MachineBootstrap::etcd-bootstrap"
+const azureBootstrapURN = urnPrefix + "azure-native:resources:Deployment::etcd-bootstrap-azure"
 
 var targetTypes = map[string][]string{
 	"azure-native:compute:Image":                    {"talos-azure-amd64"},
 	"azure-native:compute:VirtualMachine":           {"controlplane-0", "worker-01", "worker-02"},
 	"talos:index/machineBootstrap:MachineBootstrap": {"etcd-bootstrap"},
+	"azure-native:resources:Deployment":             {"etcd-bootstrap-azure"},
 }
 
 type Runner func(context.Context, string, ...string) ([]byte, error)
@@ -104,7 +106,7 @@ func inventoryWithSecrets(raw []byte, subscription, tenant, group string, requir
 	var targets []string
 	var vms []vm
 	seen := make(map[string]bool)
-	secretsPresent, secretsProtected, bootstrapPresent, azureProvider, talosProvider, rootPresent := false, false, false, false, false, false
+	secretsPresent, secretsProtected, bootstrapPresent, azureBootstrap, azureProvider, talosProvider, rootPresent := false, false, false, false, false, false, false
 	resourcePrefix := "/subscriptions/" + subscription + "/resourceGroups/" + group + "/providers/Microsoft.Compute/"
 	for _, r := range state.Deployment.Resources {
 		if r.URN == "" || seen[r.URN] || r.Delete {
@@ -147,12 +149,29 @@ func inventoryWithSecrets(raw []byte, subscription, tenant, group string, requir
 			if r.URN == urnPrefix+r.Type+"::"+name {
 				matched = true
 				if r.Type == "talos:index/machineBootstrap:MachineBootstrap" {
+					if bootstrapPresent {
+						return nil, nil, errors.New("multiple bootstrap records are not supported")
+					}
 					bootstrapPresent = true
 					if !strings.HasPrefix(r.Provider, urnPrefix+"pulumi:providers:talos::default_0_13_0_beta_1::") {
 						return nil, nil, errors.New("bootstrap resource uses an unexpected provider")
 					}
 					if !requireBootstrap && r.Protect {
 						return nil, nil, errors.New("bootstrap resource is protected; operator action is required")
+					}
+				} else if r.Type == "azure-native:resources:Deployment" {
+					if bootstrapPresent {
+						return nil, nil, errors.New("multiple bootstrap records are not supported")
+					}
+					bootstrapPresent, azureBootstrap = true, true
+					if !requireBootstrap && r.Protect {
+						return nil, nil, errors.New("bootstrap resource is protected; operator action is required")
+					}
+					id := "/subscriptions/" + subscription + "/resourceGroups/" + group +
+						"/providers/Microsoft.Resources/deployments/talos-etcd-bootstrap"
+					if !strings.EqualFold(r.ID, id) ||
+						!strings.HasPrefix(r.Provider, urnPrefix+"pulumi:providers:azure-native::default_3_32_2::") {
+						return nil, nil, errors.New("Azure bootstrap deployment is outside the expected scope")
 					}
 				} else if r.Protect {
 					return nil, nil, errors.New("an unexpected target is protected")
@@ -207,9 +226,9 @@ func inventoryWithSecrets(raw []byte, subscription, tenant, group string, requir
 		return nil, nil, errors.New("Talos Azure provider is missing")
 	}
 	if requireBootstrap && !bootstrapPresent {
-		return nil, nil, errors.New("this teardown supports only an existing provider-bootstrap cluster")
+		return nil, nil, errors.New("cluster bootstrap record is missing")
 	}
-	if bootstrapPresent && !talosProvider {
+	if bootstrapPresent && !azureBootstrap && !talosProvider {
 		return nil, nil, errors.New("Talos bootstrap provider is missing")
 	}
 	sort.Strings(targets)
@@ -428,28 +447,36 @@ func selectTalos(ctx context.Context, dir string, run Runner) error {
 	return nil
 }
 
-func platformCheckpoint(ctx context.Context, dir string, run Runner) ([]byte, bool, error) {
+func PlatformExists(ctx context.Context, dir string, run Runner) (bool, error) {
 	if _, err := run(ctx, dir, "login", "azblob://platform", "--non-interactive"); err != nil {
-		return nil, false, fmt.Errorf("select platform backend: %w", err)
+		return false, fmt.Errorf("select platform backend: %w", err)
 	}
 	data, err := run(ctx, dir, "stack", "ls", "--json", "--non-interactive")
 	if err != nil {
-		return nil, false, fmt.Errorf("list platform stacks: %w", err)
+		return false, fmt.Errorf("list platform stacks: %w", err)
 	}
 	var stacks []struct {
 		Name string `json:"name"`
 	}
 	if err := json.Unmarshal(data, &stacks); err != nil || stacks == nil {
-		return nil, false, errors.New("platform stack listing is invalid")
+		return false, errors.New("platform stack listing is invalid")
 	}
 	found := false
 	for _, stack := range stacks {
 		if stack.Name == "dev" {
 			if found {
-				return nil, false, errors.New("platform stack listing is ambiguous")
+				return false, errors.New("platform stack listing is ambiguous")
 			}
 			found = true
 		}
+	}
+	return found, nil
+}
+
+func platformCheckpoint(ctx context.Context, dir string, run Runner) ([]byte, bool, error) {
+	found, err := PlatformExists(ctx, dir, run)
+	if err != nil {
+		return nil, false, err
 	}
 	if !found {
 		return nil, false, nil
@@ -457,7 +484,7 @@ func platformCheckpoint(ctx context.Context, dir string, run Runner) ([]byte, bo
 	if _, err := run(ctx, dir, "stack", "select", "dev", "--non-interactive"); err != nil {
 		return nil, false, fmt.Errorf("select platform stack: %w", err)
 	}
-	data, err = run(ctx, dir, "stack", "export", "--show-secrets", "--stack", "dev", "--non-interactive")
+	data, err := run(ctx, dir, "stack", "export", "--show-secrets", "--stack", "dev", "--non-interactive")
 	if err != nil {
 		return nil, false, fmt.Errorf("inspect platform checkpoint: %w", err)
 	}
@@ -542,7 +569,16 @@ func Run(ctx context.Context, root, account, confirmation string, s deploy.Setti
 	if err := selectTalos(ctx, dir, run); err != nil {
 		return err
 	}
-	if _, err := run(ctx, dir, "state", "unprotect", bootstrapURN, machineSecretsURN, "--stack", "dev", "--yes", "--non-interactive"); err != nil {
+	protected := []string{}
+	for _, target := range targets {
+		if target == bootstrapURN || target == azureBootstrapURN {
+			protected = append(protected, target)
+		}
+	}
+	protected = append(protected, machineSecretsURN)
+	args := append([]string{"state", "unprotect"}, protected...)
+	args = append(args, "--stack", "dev", "--yes", "--non-interactive")
+	if _, err := run(ctx, dir, args...); err != nil {
 		return fmt.Errorf("unprotect cluster records; deployment remains suspended: %w", err)
 	}
 	targets = append(targets, machineSecretsURN)

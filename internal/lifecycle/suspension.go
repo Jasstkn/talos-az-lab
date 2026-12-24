@@ -78,3 +78,36 @@ func Suspend(ctx context.Context, account string, run AzureCommand) error {
 	}
 	return nil
 }
+
+func SuspensionVersion(ctx context.Context, account string, run AzureCommand) (string, error) {
+	suspended, err := Suspended(ctx, account, run)
+	if err != nil {
+		return "", err
+	}
+	if !suspended {
+		return "", errors.New("cluster deployment is not suspended")
+	}
+	output, err := run(ctx, "storage", "blob", "show", "--auth-mode", "login",
+		"--account-name", account, "--container-name", "talos", "--name", marker,
+		"--query", "properties.etag", "--output", "json", "--only-show-errors")
+	if err != nil {
+		return "", fmt.Errorf("read lifecycle marker version: %w", err)
+	}
+	var etag string
+	if err := json.Unmarshal(output, &etag); err != nil || etag == "" {
+		return "", errors.New("lifecycle marker has an invalid version")
+	}
+	return etag, nil
+}
+
+func Resume(ctx context.Context, account, etag string, run AzureCommand) error {
+	if !accountPattern.MatchString(account) || etag == "" || run == nil {
+		return errors.New("a valid lifecycle storage account, marker version and Azure client are required")
+	}
+	if _, err := run(ctx, "storage", "blob", "delete", "--auth-mode", "login",
+		"--account-name", account, "--container-name", "talos", "--name", marker,
+		"--if-match", etag, "--output", "none", "--only-show-errors"); err != nil {
+		return fmt.Errorf("remove lifecycle suspension: %w", err)
+	}
+	return nil
+}

@@ -1,4 +1,8 @@
-# Cilium platform stack
+# Legacy Cilium platform stack
+
+The current Talos configuration uses Flannel and kube-proxy. Do not apply
+this legacy stack to a Flannel cluster: changing CNIs requires a separately
+planned migration or cluster recreation.
 
 The optional `infra/platform` stack manages the Cilium 1.20.6 Helm release
 with the Pulumi Kubernetes provider. It uses Kubernetes host-scope IPAM,

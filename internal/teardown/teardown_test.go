@@ -131,6 +131,40 @@ func TestInventoryRequiresExplicitUnprotectionAndExactScope(t *testing.T) {
 	}
 }
 
+func TestInventoryAcceptsOnlyScopedAzureBootstrapDeployments(t *testing.T) {
+	var state map[string]any
+	if err := json.Unmarshal(checkpointFixture(true, true), &state); err != nil {
+		t.Fatal(err)
+	}
+	deployment := state["deployment"].(map[string]any)
+	resources := deployment["resources"].([]any)
+	provider := urnPrefix + "pulumi:providers:azure-native::default_3_32_2::id"
+	deploymentID := "/subscriptions/" + subscription + "/resourceGroups/" + group + "/providers/Microsoft.Resources/deployments/"
+	for _, item := range resources {
+		resource := item.(map[string]any)
+		if resource["urn"] == bootstrapURN {
+			resource["urn"], resource["type"], resource["id"], resource["provider"] =
+				azureBootstrapURN, "azure-native:resources:Deployment", deploymentID+"talos-etcd-bootstrap", provider
+		}
+	}
+	deployment["resources"] = resources
+	raw, err := json.Marshal(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	targets, vms, err := inventory(raw, subscription, tenant, group, true)
+	if err != nil || len(vms) != 3 || !contains(targets, azureBootstrapURN) {
+		t.Fatalf("valid Azure bootstrap inventory rejected: %v", err)
+	}
+	if _, _, err := inventory(raw, subscription, tenant, group, false); err == nil {
+		t.Fatal("protected Azure bootstrap must block deletion")
+	}
+	unsafe := strings.Replace(string(raw), deploymentID+"talos-etcd-bootstrap", deploymentID+"other", 1)
+	if _, _, err := inventory([]byte(unsafe), subscription, tenant, group, true); err == nil {
+		t.Fatal("an unexpected Azure deployment must be rejected")
+	}
+}
+
 func previewFixture(targets []string) []byte {
 	var steps []map[string]string
 	steps = append(steps, map[string]string{"op": "same", "urn": urnPrefix + "pulumi:pulumi:Stack::talos-az-lab-talos-dev"})

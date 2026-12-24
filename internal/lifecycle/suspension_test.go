@@ -73,3 +73,31 @@ func TestSuspendUsesConditionalCreate(t *testing.T) {
 		t.Fatalf("suspension failed: %v", err)
 	}
 }
+
+func TestResumeUsesOriginalMarkerVersion(t *testing.T) {
+	calls := 0
+	az := func(_ context.Context, args ...string) ([]byte, error) {
+		calls++
+		switch calls {
+		case 1, 2:
+			return []byte(`{"exists":true}`), nil
+		case 3:
+			return []byte(`"initial-etag"`), nil
+		case 4:
+			if !strings.Contains(strings.Join(args, " "), "--if-match initial-etag") {
+				t.Fatal("resume must use the marker version captured before deployment")
+			}
+			return nil, nil
+		default:
+			t.Fatal("unexpected Azure call")
+			return nil, nil
+		}
+	}
+	version, err := SuspensionVersion(context.Background(), "storage123", az)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Resume(context.Background(), "storage123", version, az); err != nil || calls != 4 {
+		t.Fatalf("resume failed: %v", err)
+	}
+}

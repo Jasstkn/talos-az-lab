@@ -33,6 +33,7 @@ func TestWorkflowIsManualProtectedAndSerializedWithDeployment(t *testing.T) {
 	}
 	deploy := load("../../.github/workflows/deploy.yaml")
 	teardown := load("../../.github/workflows/cluster-teardown.yaml")
+	create := load("../../.github/workflows/cluster-create.yaml")
 	if len(teardown.On) != 1 || teardown.On["workflow_dispatch"] == nil {
 		t.Fatal("cluster teardown must only be manually dispatched")
 	}
@@ -52,5 +53,10 @@ func TestWorkflowIsManualProtectedAndSerializedWithDeployment(t *testing.T) {
 	if job.Environment != "lab" || job.If != "github.ref == 'refs/heads/main'" ||
 		deploy.Jobs["deploy"].Environment != "lab" {
 		t.Fatal("cluster teardown must use the protected environment and main branch")
+	}
+	if _, ok := create.On["workflow_dispatch"]; !ok || len(create.On) != 1 ||
+		create.Concurrency.Group != deploy.Concurrency.Group || create.Concurrency.CancelInProgress ||
+		create.Jobs["create"].Environment != "lab" || create.Jobs["create"].If != "github.ref == 'refs/heads/main'" {
+		t.Fatal("cluster creation must be manual, protected and serialized with deployment")
 	}
 }
