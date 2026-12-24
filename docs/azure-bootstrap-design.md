@@ -51,21 +51,25 @@ can potentially reach Talos. Restrict those permissions.
    regional prices and quotas, budget impact, storage and egress charges before
    enabling. Protected resources prevent accidental deletion but do not cap
    spending.
-4. An Azure administrator must grant the script identity **Storage File Data
-   Privileged Contributor** on the script-file account and **Storage Blob Data
-   Contributor** on the marker container. The latter includes delete access:
+4. The infrastructure stack creates protected role assignments granting the
+   script identity **Storage File Data Privileged Contributor** on the
+   script-file account and **Storage Blob Data Contributor** on the marker
+   container. An Azure administrator must perform the initial infrastructure
+   update because it creates role assignments. The GitHub deployment identity
+   is not granted role-assignment write access. The latter role includes delete access:
    assess a tested narrower custom role or immutability policy and recovery
    controls before use. The deploying principal needs permissions for
    deployment scripts, ACI, storage, subnet join and identity assignment.
-   The project does not create role assignments. Wait for role propagation.
+   Wait for role propagation before running bootstrap.
 
 As a **one-time setup for a new cluster**, deploy the infrastructure stack first with the subnet
 configured and Talos bootstrap disabled. Review the preview before applying. Retrieve its
 `bootstrapSubnetID`, `bootstrapIdentityID`, `bootstrapIdentityPrincipalID`,
-`bootstrapScriptStorageAccount` and `bootstrapMarkerStorageAccount` outputs;
-use the principal ID and account/container resource IDs to scope the manual
-role assignments. Keep the subnet, accounts and marker container intact for
-the cluster lifetime. For the script account, allow the Azure trusted-services
+`bootstrapScriptStorageAccount` and `bootstrapMarkerStorageAccount` outputs.
+Verify that both role assignments target the generated identity and only the
+intended account/container. Cluster-only teardown targets the Talos and
+legacy platform stacks, not these shared resources or assignments. Keep them
+intact across cluster cycles. For the script account, allow the Azure trusted-services
 bypass only after reviewing the resulting trust boundary.
 
 ## Enable for a new cluster

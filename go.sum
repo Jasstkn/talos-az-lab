@@ -161,6 +161,8 @@ github.com/pkg/term v1.1.0/go.mod h1:E25nymQcrSllhX42Ok8MRm1+hyBdHY0dCeiKZ9jpNGw
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/pulumi/appdash v0.0.0-20231130102222-75f619a67231 h1:vkHw5I/plNdTr435cARxCW6q9gc0S/Yxz7Mkd38pOb0=
 github.com/pulumi/appdash v0.0.0-20231130102222-75f619a67231/go.mod h1:murToZ2N9hNJzewjHBgfFdXhZKjY3z5cYC1VXk+lbFE=
+github.com/pulumi/pulumi-azure-native-sdk/authorization/v3 v3.32.2 h1:Ao0v8lUpup9/u89UmUqe4nE78tnl/UmMLuFh76sHsLE=
+github.com/pulumi/pulumi-azure-native-sdk/authorization/v3 v3.32.2/go.mod h1:F9QNmdW2eH+SOoQWBEOONes+yXCixKakNNKDULkorxs=
 github.com/pulumi/pulumi-azure-native-sdk/compute/v3 v3.32.2 h1:b0z9zxGWvwVVji7oG7NPN+mQeI6vXppFrv4uuU4q/c0=
 github.com/pulumi/pulumi-azure-native-sdk/compute/v3 v3.32.2/go.mod h1:55x475yxSIigMiGKfrrT+Z0UhJnI9+nmW3HawOSCG/c=
 github.com/pulumi/pulumi-azure-native-sdk/consumption/v3 v3.32.2 h1:1+exd6HTqYeQO9jg3XA2O++O9xCEov5k3Vvz+kw2GZU=
