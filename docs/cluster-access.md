@@ -11,8 +11,9 @@ router uses SNAT, so restrict tailnet grants as well as Azure network rules.
   allow TCP 50000 (Talos) and 6443 (Kubernetes) to the control plane.
 - Install compatible `talosctl` and `kubectl` clients.
 - Obtain an authorized `talosconfig`. To retrieve the Pulumi-managed admin
-  configuration, also install Pulumi and Azure CLI and use an Azure identity
-  with access to the Talos state container and its Key Vault secrets key.
+  configuration, also install Pulumi, Azure CLI, and GitHub CLI. Use an Azure
+  identity with access to the Talos state container and its Key Vault secrets
+  key, and a GitHub identity that can read the `lab` environment variables.
 
 ## Get a kubeconfig with talosctl
 
@@ -36,13 +37,14 @@ credentials. The `--merge=false` flag avoids modifying an existing kubeconfig.
 
 ## Retrieve the Talos configuration
 
-From the repository root, authenticate to Azure, select the intended
-subscription, and replace the state-account placeholder:
+From the repository root, authenticate to Azure and GitHub, and select the
+intended Azure subscription:
 
 ```sh
 umask 077
 access_dir="$(mktemp -d "${TMPDIR:-/tmp}/talos-access.XXXXXXXX")"
-export AZURE_STORAGE_ACCOUNT="<state-storage-account>"
+AZURE_STORAGE_ACCOUNT="$(gh variable get AZURE_STORAGE_ACCOUNT --env lab)"
+export AZURE_STORAGE_ACCOUNT
 (
   cd infra/talos
   pulumi login azblob://talos
