@@ -15,6 +15,36 @@ router uses SNAT, so restrict tailnet grants as well as Azure network rules.
   identity with access to the Talos state container and its Key Vault secrets
   key, and a GitHub identity that can read the `lab` environment variables.
 
+## Retrieve cluster credentials
+
+From the repository root, authenticate to Azure and GitHub and select the
+intended Azure subscription. Run:
+
+```sh
+make cluster-access
+```
+
+This saves the Talos configuration to `.local/talosconfig` with private file
+permissions and merges the kubeconfig into the default kubeconfig using
+`talosctl`. It uses the control-plane node specified in the Talos
+configuration. Set `TALOSCONFIG="$PWD/.local/talosconfig"` in your shell to
+use the saved Talos configuration.
+
+To write the kubeconfig to a separate, new file instead of merging it:
+
+```sh
+make cluster-access KUBECONFIG_PATH=/path/to/new/kubeconfig
+```
+
+Set `TALOS_CONFIG_PATH=/path/to/new/talosconfig` to choose another Talos
+configuration file. The helper reuses an existing private Talos configuration
+only when it matches the current Pulumi output; it does not overwrite existing
+files. A separate kubeconfig path must be new. When merging, `talosctl` may
+prompt you to rename or overwrite a conflicting entry. If
+`AZURE_STORAGE_ACCOUNT` is set, it is used directly; otherwise the helper
+looks it up in the GitHub `lab` environment. Pulumi backend selection changes
+locally when the helper runs `pulumi login`.
+
 ## Get a kubeconfig with talosctl
 
 If you already have an authorized `talosconfig`, point `TALOSCONFIG` at it
