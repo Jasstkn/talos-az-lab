@@ -1,4 +1,7 @@
-.PHONY: test fmt lint build validate scan
+.PHONY: test fmt lint build validate scan cluster-access
+
+TALOS_CONFIG_PATH ?= .local/talosconfig
+export TALOS_CONFIG_PATH KUBECONFIG_PATH
 
 test:
 	go test -race -count=1 -cover ./...
@@ -18,3 +21,6 @@ validate:
 
 scan:
 	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+cluster-access:
+	@umask 077; go run ./cmd/cluster-access
