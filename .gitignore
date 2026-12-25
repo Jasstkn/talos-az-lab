@@ -25,4 +25,5 @@ worker.yaml
 state*.json
 *.bak*
 sdks/*
+!sdks/README.md
 !sdks/talos/

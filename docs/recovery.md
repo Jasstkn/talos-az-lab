@@ -1,21 +1,21 @@
-# Recovery and lifecycle
+# Recovery
 
-The cluster and router exist, but automated backups and post-deletion recovery
-are not implemented. Do not treat these notes as a tested disaster-recovery
-runbook. See [cluster-only teardown](cluster-teardown.md) before deleting nodes.
+Keep independent, protected backups of state, the bootstrap passphrase,
+historical Key Vault keys, and cluster data. GitHub secrets are write-only and
+are not a recoverable backup. See [cluster lifecycle](cluster-teardown.md)
+before deleting nodes.
 
-- Preserve the bootstrap passphrase and a separate protected state backup
-  outside the Azure state resource group. Verify restoration on isolated
-  infrastructure without logging plaintext secrets.
 - Blob versioning and soft delete provide recovery options for accidental
-  modification or deletion. Check the correct checkpoint and lock status
-  before restoring. Do not blindly overwrite state or delete locks while an
-  update may still be running.
-- Recover a soft-deleted vault/key rather than recreating it; purge protection
-  delays permanent deletion. Prior state checkpoints may use old key versions
-  or passphrases; retain them and test decryption.
-- Future cluster recovery must validate a recent encrypted etcd snapshot,
-  stable PKI, Talos API access and independent management router. Never
-  re-bootstrap etcd on an existing cluster as a generic repair step.
-- Talos and Kubernetes upgrades require pinned compatible versions, backups,
-  serial drain/upgrade and health checks. No upgrade automation exists yet.
+  changes. Check the checkpoint and lock status before restoring; do not
+  overwrite state or delete locks while an update might be running.
+- Recover a soft-deleted vault or key rather than recreating it. Historical
+  checkpoints may require old key versions or passphrases.
+- For cluster recovery, use a suitable encrypted etcd snapshot, the matching
+  PKI, and an independent management route. Never re-bootstrap etcd on an
+  existing cluster as a generic repair step.
+- If a bootstrap attempt has an uncertain outcome, inspect the Azure
+  deployment, Talos state, and durable markers as described in
+  [Azure-side bootstrap](azure-bootstrap-design.md). Do not clear markers to
+  force a retry.
+- Before upgrading Talos or Kubernetes, review pinned version compatibility,
+  back up data, and plan serial drains and health checks.

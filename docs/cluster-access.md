@@ -1,28 +1,43 @@
-# Access through the temporary router
+# Connect to the cluster
 
-The reference cluster currently uses a temporary Tailscale subnet router.
-This is operator access, not a GitHub runner connection. The Tailscale Operator
-and restrictive grants have not yet been verified; the router uses SNAT, so
-the node NSG sees the router rather than the individual client.
+The Tailscale subnet router provides a private path from an authorized device
+to the Talos and Kubernetes APIs. It does not provide Talos credentials. The
+router uses SNAT, so restrict tailnet grants as well as Azure network rules.
 
 ## Prerequisites
 
-- Connect a trusted device to the correct tailnet. A tailnet administrator
-  must approve the router's advertised node-subnet route and grant the device
-  access to the control plane on TCP 50000 (Talos) and 6443 (Kubernetes).
-  Check all applicable grants; a broad grant can override an intended
-  restriction. Enable subnet-route acceptance on the client where required.
-- Use a trusted operator identity with access to the Talos Pulumi state and
-  its Key Vault secrets key. The Talos stack must already be bootstrapped.
-- Install compatible, version-pinned `talosctl`, `kubectl`, Pulumi and Azure
-  CLI clients. Authenticate to Azure and select the intended subscription.
+- Connect a trusted device to the tailnet and accept subnet routes if needed.
+  A tailnet administrator must approve the router's advertised routes and
+  allow TCP 50000 (Talos) and 6443 (Kubernetes) to the control plane.
+- Install compatible `talosctl` and `kubectl` clients.
+- Obtain an authorized `talosconfig`. To retrieve the Pulumi-managed admin
+  configuration, also install Pulumi and Azure CLI and use an Azure identity
+  with access to the Talos state container and its Key Vault secrets key.
 
-## Obtain a kubeconfig
+## Get a kubeconfig with talosctl
 
-The Talos configuration and resulting kubeconfig grant administrative access.
-Use a private directory on encrypted storage, never commit the files or print
-them in logs, and remove them when no longer needed. The following creates a
-new directory rather than overwriting an existing kubeconfig:
+If you already have an authorized `talosconfig`, point `TALOSCONFIG` at it
+and run the following from the connected device. The router forwards the
+connection to the private control-plane address.
+
+```sh
+export TALOSCONFIG="/path/to/protected/talosconfig"
+CONTROL_PLANE_IP="<control-plane-private-ip>"
+umask 077
+access_dir="$(mktemp -d "${TMPDIR:-/tmp}/talos-access.XXXXXXXX")"
+talosctl --nodes "$CONTROL_PLANE_IP" kubeconfig --merge=false "$access_dir/kubeconfig"
+export KUBECONFIG="$access_dir/kubeconfig"
+kubectl get nodes
+kubectl -n kube-system get pods
+```
+
+The Talos configuration must contain a reachable private endpoint and valid
+credentials. The `--merge=false` flag avoids modifying an existing kubeconfig.
+
+## Retrieve the Talos configuration
+
+From the repository root, authenticate to Azure, select the intended
+subscription, and replace the state-account placeholder:
 
 ```sh
 umask 077
@@ -35,21 +50,13 @@ export AZURE_STORAGE_ACCOUNT="<state-storage-account>"
   pulumi stack output talosconfig --show-secrets > "$access_dir/talosconfig"
 )
 export TALOSCONFIG="$access_dir/talosconfig"
-CONTROL_PLANE_IP="<control-plane-private-ip>"
-talosctl --nodes "$CONTROL_PLANE_IP" kubeconfig --merge=false "$access_dir/kubeconfig"
-export KUBECONFIG="$access_dir/kubeconfig"
-kubectl get nodes -o wide
-kubectl -n kube-system get pods
 ```
 
-Run this from the repository root with the Talos stack configuration and
-Azure credentials in place. Replace the placeholders with the actual state
-account and control-plane address from your reviewed lab configuration. The
-stack's exported Talos configuration already specifies the private endpoint.
-Pulumi backend selection changes locally when `pulumi login` is run.
+Then run the `talosctl kubeconfig` command above, using the same private
+directory if desired. `pulumi login` changes the selected backend for the
+local Pulumi user.
 
-If access fails, first check tailnet connectivity, the approved route and
-grants, then the Azure router, effective node NSG rules and private endpoint.
-Do not open the Kubernetes or Talos API to the public internet as a workaround.
-Do not remove the temporary router until a replacement private path and its
-authorization have been tested.
+Both files grant administrative access. Keep them on protected storage, out of
+Git, logs, and artifacts, and remove them when finished. If access fails, check
+the tailnet route and grants, router, effective NSG rules, and endpoint. Do not
+expose either API to the public internet as a workaround.
