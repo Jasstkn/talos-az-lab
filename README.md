@@ -1,49 +1,42 @@
 # talos-az-lab
 
-Private Talos Kubernetes lab on Azure, using Pulumi and Go. The intended
-cluster has one control plane, two workers, Flannel and private Tailscale
-access; Azure Load Balancer provides outbound-only SNAT.
+A private Talos Kubernetes lab on Azure, managed with Pulumi and Go. It uses
+one control plane, two workers, Flannel, and a Tailscale subnet router for
+private administrative access.
 
-**Status: cluster torn down; Flannel recreation is not yet verified.** A
-previous Cilium cluster was verified on 2026-12-23 and subsequently deleted.
-The [temporary Tailscale router](docs/cluster-access.md) remains. The Tailscale Operator and scoped grants are not yet
-implemented or verified. Talos machine configuration is delivered as
-Azure custom data on first boot; privileged Azure readers can access it. Etcd
-bootstrap is separately gated. The [Azure-side automation](docs/azure-bootstrap-design.md)
-was verified on an isolated fresh cluster without a NAT gateway. It still
-requires access to Azure management, and Microsoft's documented ACI outbound
-configuration requires NAT; this no-NAT path is experimental. The GitHub
-runner has no private cluster network access.
-The [implementation plan and blockers](docs/architecture.md) and expected
-costs must be reviewed before any Azure deployment.
+## Local development
 
-## Run locally
-
-Install Go 1.27.5 or newer and Pulumi 3.282.0; see
-[prerequisites](docs/prerequisites.md). No Azure account is needed for tests.
+Install Go 1.27.5+ and Pulumi 3.282.0. Tests do not require Azure credentials.
 
 ```sh
 make test lint build validate
 make scan
 ```
 
-Copy `config/lab.example.json` to an untracked local file and adjust every
-network range against your actual home, Azure and tailnet routes. Validate it
-with `go run ./cmd/lab validate -config path/to/lab.json`. Validation cannot
-discover your network inventory or Azure quotas.
+Copy `config/lab.example.json` to an untracked file, replace the example
+network ranges with ranges appropriate for your environment, and validate it:
 
-To deploy the foundation or enable Talos nodes, first obtain explicit
-architecture and spending approval, complete the manual prerequisites and
-follow [bootstrap](docs/bootstrap.md). Talos VMs additionally require
-`lab:enableTalosNodes=true`, a public provisioning key and a reviewed
-deployment. The nodes receive secret machine configuration at creation and
-cannot update Azure custom data in place. Do not use examples as
-production-ready configuration.
+```sh
+go run ./cmd/lab validate -config path/to/lab.json
+```
 
-Other documentation: [security](docs/security.md), [recovery](docs/recovery.md),
-[architecture](docs/architecture.md) and the
-[Talos first-boot design and limitations](docs/talos-bootstrap.md). See
-[legacy Cilium platform](docs/cilium.md) for its prerequisites and limitations. The
-manual [cluster-only teardown](docs/cluster-teardown.md) preserves the router
-and shared infrastructure; a fresh cluster requires Azure-side bootstrap
-prerequisites. Talos installs Flannel and kube-proxy at bootstrap.
+The validator only knows the routes supplied in the file. Check your actual
+Azure, home, VPN, and tailnet routes separately.
+
+## Deployment and operations
+
+Azure resources incur charges. Review [prerequisites](docs/prerequisites.md)
+and [architecture](docs/architecture.md), then follow the one-time
+[foundation setup](docs/bootstrap.md). Cluster deployment and recreation
+use the protected **Deploy foundation** GitHub Actions workflow.
+
+- [Connect to the cluster](docs/cluster-access.md)
+- [Delete or recreate the cluster](docs/cluster-teardown.md)
+- [Azure-side etcd bootstrap](docs/azure-bootstrap-design.md)
+- [Talos first boot](docs/talos-bootstrap.md)
+- [Security](docs/security.md) and [recovery](docs/recovery.md)
+
+To limit costs, the lab uses an Azure Load Balancer for node egress instead
+of a NAT Gateway. Bootstrap uses a separate subnet; see its
+[egress constraints](docs/azure-bootstrap-design.md).
+Keep credentials, state, and local configuration out of Git and logs.
